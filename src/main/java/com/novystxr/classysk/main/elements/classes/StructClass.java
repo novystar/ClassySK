@@ -150,11 +150,11 @@ public class StructClass extends Structure {
         // parse defaults after all classes are registered
         for (EffField field : fieldSyntaxes) {
             if (!field.parseDefault())
-                return false;
+                return unregister();
         }
         for (SecMethod method : methodSyntaxes) {
             if (!method.parseDefaults())
-                return false;
+                return unregister();
         }
         SkriptLogger.setNode(node);
         ClassManager.revalidateFields(newClass);
