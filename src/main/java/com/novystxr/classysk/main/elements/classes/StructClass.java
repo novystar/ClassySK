@@ -84,8 +84,20 @@ public class StructClass extends Structure {
             return false;
         }
         newClass = new SkriptClass(name, extendsName, Modifier.collect(result.tags));
+        ClassManager.registerClass(newClass);
 
-        for (Node node : entryContainer.getUnhandledNodes()) {
+        this.node = getParser().getNode();
+        return true;
+    }
+
+    @Override
+    public boolean preLoad() {
+        if (newClass.inheritanceStream().skip(1).anyMatch(target -> target == newClass)) {
+            Skript.error("Cyclic inheritance is not allowed. (feeding back into itself)");
+            return unregister();
+        }
+
+        for (Node node : node) {
             var element = ParserUtils.parseNodeAsInfos(node, "Could not recognize entry: "+node.getKey(), EffField.INFO, SecMethod.INFO);
 
             if (element instanceof EffField effField) {
@@ -94,66 +106,41 @@ public class StructClass extends Structure {
                     fieldSyntaxes.add(effField);
                 } else {
                     Skript.error("Field named '"+fieldName+"' already exists in this class");
-                    return false;
+                    return unregister();
                 }
             } else if (element instanceof SecMethod secMethod) {
                 if (secMethod.result.hasModifier(Modifier.ABSTRACT) && !newClass.hasModifier(Modifier.ABSTRACT)) {
                     Skript.error("Abstract methods can't be used here");
-                    return false;
+                    return unregister();
                 }
                 if (secMethod.result.hasModifier(Modifier.OVERRIDE) && extendsName == null) {
                     Skript.error("This class does not extend any other");
-                    return false;
+                    return unregister();
                 }
                 if (secMethod.register(newClass)) {
                     methodSyntaxes.add(secMethod);
                 } else {
                     Skript.error("Method with that signature already exists in this class");
-                    return false;
+                    return unregister();
                 }
             } else {
-                return false;
+                return unregister();
             }
-        }
-        ClassManager.registerClass(newClass);
-
-        if (cyclic()) {
-            Skript.error("Cyclic inheritance is not allowed. (feeding back into itself)");
-            unregisterClass();
-            return false;
-        }
-        this.node = getParser().getNode();
-        return true;
-    }
-
-    @Override
-    public boolean preLoad() {
-        if (!parseDefaults()) {
-            unregisterClass();
-            return false;
         }
         SkriptClass target = newClass.getExtends();
         if (target != null) {
             if (target.hasModifier(Modifier.FINAL)) {
                 Skript.error("Can't extend a class that is final");
-                unregisterClass();
-                return false;
+                return unregister();
             }
             if (target == newClass) {
                 Skript.error("A class cannot extend itself");
-                unregisterClass();
-                return false;
-            }
-            if (!validateOverrides(target)) {
-                unregisterClass();
-                return false;
+                return unregister();
             }
         } else if (extendsName != null) {
             Skript.error("Class named '%s' does not exist", StringUtils.titleCase(newClass.extendsName));
-            unregisterClass();
-            return false;
+            return unregister();
         }
-        fieldSyntaxes.clear();
         ClassManager.createWrapperConverters(newClass);
         ClassManager.revalidateFields(newClass);
         return true;
@@ -161,29 +148,7 @@ public class StructClass extends Structure {
 
     @Override
     public boolean load() {
-        for (SecMethod method : methodSyntaxes) {
-            method.loadTrigger();
-        }
-        methodSyntaxes.clear();
-        return true;
-    }
-
-    @Override
-    public void unload() {
-        unregisterClass();
-    }
-
-    private void unregisterClass() {
-        ClassManager.unregisterClass(name);
-    }
-
-    private boolean cyclic() {
-        Set<SkriptClass> matches = new HashSet<>();
-        return newClass.inheritanceStream()
-            .anyMatch(target -> !matches.add(target));
-    }
-
-    private boolean parseDefaults() {
+        // parse defaults after all classes are registered
         for (EffField field : fieldSyntaxes) {
             if (!field.parseDefault())
                 return false;
@@ -193,7 +158,28 @@ public class StructClass extends Structure {
                 return false;
         }
         SkriptLogger.setNode(node);
+
+        SkriptClass target = newClass.getExtends();
+        if (target != null && !validateOverrides(target)) {
+            return unregister();
+        }
+
+        for (SecMethod method : methodSyntaxes) {
+            method.loadTrigger();
+        }
+        fieldSyntaxes.clear();
+        methodSyntaxes.clear();
         return true;
+    }
+
+    @Override
+    public void unload() {
+        unregister();
+    }
+
+    private boolean unregister() {
+        ClassManager.unregisterClass(name);
+        return false;
     }
 
     private boolean validateOverrides(@NotNull SkriptClass target) {
