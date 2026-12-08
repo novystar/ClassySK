@@ -142,7 +142,6 @@ public class StructClass extends Structure {
             return unregister();
         }
         ClassManager.createWrapperConverters(newClass);
-        ClassManager.revalidateFields(newClass);
         return true;
     }
 
@@ -158,6 +157,7 @@ public class StructClass extends Structure {
                 return false;
         }
         SkriptLogger.setNode(node);
+        ClassManager.revalidateFields(newClass);
 
         SkriptClass target = newClass.getExtends();
         if (target != null && !validateOverrides(target)) {
