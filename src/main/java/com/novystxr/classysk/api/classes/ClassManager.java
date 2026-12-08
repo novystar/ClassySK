@@ -1,6 +1,5 @@
 package com.novystxr.classysk.api.classes;
 
-import com.novystxr.classysk.Classysk;
 import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.assignability.AssignabilityBridge;
 import com.novystxr.classysk.api.fields.SkriptField;
@@ -51,32 +50,27 @@ public class ClassManager {
     }
 
     public static void createWrapperConverters(SkriptClass skriptClass) {
-        if (Classysk.TYPES_ALLOWED) {
-            Class<? extends AssignabilityBridge> bridgeType = skriptClass.getSubInterface();
-            skriptClass.inheritanceStream().skip(1).forEach(target ->
-                ReflectUtils.registerConverter(bridgeType, target.getSubInterface(), i -> i.wrap(target.name))
-            );
-        }
+        Class<? extends AssignabilityBridge> bridgeType = skriptClass.getSubInterface();
+        skriptClass.inheritanceStream().skip(1).forEach(target ->
+            ReflectUtils.registerConverter(bridgeType, target.getSubInterface(), i -> i.wrap(target.name))
+        );
     }
 
     public static void registerClass(SkriptClass skriptClass) {
         String name = skriptClass.name;
         classes.put(name, skriptClass);
 
-        if (Classysk.TYPES_ALLOWED) {
-            Class<? extends AssignabilityBridge> bridgeClass = skriptClass.getSubInterface();
-            ReflectUtils.registerClassInfo(name, bridgeClass);
-            ReflectUtils.registerConverter(bridgeClass, ClassInstance.class, AssignabilityBridge::unwrap);
-        }
+        Class<? extends AssignabilityBridge> bridgeClass = skriptClass.getSubInterface();
+        ReflectUtils.registerClassInfo(name, bridgeClass);
+        ReflectUtils.registerConverter(bridgeClass, ClassInstance.class, AssignabilityBridge::unwrap);
     }
 
 
     public static void unregisterClass(String name) {
         classes.remove(name);
 
-        if (Classysk.TYPES_ALLOWED) { // unregister wrapper converters
-            ReflectUtils.unregisterAllFrom(AssignabilityBridge.getSubInterface(name), ClassInstance.class);
-        }
+        // unregister wrapper converters
+        ReflectUtils.unregisterAllFrom(AssignabilityBridge.getSubInterface(name), ClassInstance.class);
 
     }
 

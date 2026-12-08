@@ -16,12 +16,11 @@ public class ClassInstance implements FieldHolder, AssignabilityBridge {
         new SubclassManager<>(ClassInstance.class, "subclass", String.class);
 
     public static Class<? extends ClassInstance> getSubclass(String name) {
-        return Classysk.TYPES_ALLOWED ? subclassManager.getSubclass(name) : ClassInstance.class;
+        return subclassManager.getSubclass(name);
     }
 
     public static ClassInstance newInstance(String name) {
-        return ClassManager.trackInstance( Classysk.TYPES_ALLOWED ?
-            subclassManager.newInstance(name) : new ClassInstance(name));
+        return ClassManager.trackInstance(subclassManager.newInstance(name));
     }
 
     public final String name;
