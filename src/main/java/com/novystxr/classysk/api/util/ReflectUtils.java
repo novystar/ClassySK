@@ -2,13 +2,11 @@ package com.novystxr.classysk.api.util;
 
 import ch.njol.skript.Skript;
 import ch.njol.skript.classes.ClassInfo;
-import ch.njol.skript.classes.Parser;
 import ch.njol.skript.localization.Language;
 import ch.njol.skript.registrations.Classes;
 import ch.njol.util.*;
 import com.novystxr.classysk.api.assignability.AssignabilityBridge;
-import com.novystxr.classysk.api.classes.ClassInstance;
-import com.novystxr.classysk.main.elements.Types;
+import com.novystxr.classysk.api.classes.SubClassInfo;
 import org.jetbrains.annotations.Nullable;
 import org.skriptlang.skript.lang.converter.Converter;
 import org.skriptlang.skript.lang.converter.ConverterInfo;
@@ -23,7 +21,8 @@ public class ReflectUtils {
     private static final Field acceptRegistrations;
     private static final Field quickAccessConverters;
     private static final Field converters;
-    private static final Field exactClassInfos;
+    private static final Field tempClassInfos;
+    private static final Field superClassInfos;
     private static final Field localizedLanguage;
 
     static {
@@ -37,8 +36,11 @@ public class ReflectUtils {
             converters = Converters.class.getDeclaredField("CONVERTERS");
             converters.setAccessible(true);
 
-            exactClassInfos = Classes.class.getDeclaredField("exactClassInfos");
-            exactClassInfos.setAccessible(true);
+            tempClassInfos = Classes.class.getDeclaredField("tempClassInfos");
+            tempClassInfos.setAccessible(true);
+
+            superClassInfos = Classes.class.getDeclaredField("superClassInfos");
+            superClassInfos.setAccessible(true);
 
             localizedLanguage = Language.class.getDeclaredField("localizedLanguage");
             localizedLanguage.setAccessible(true);
@@ -49,30 +51,30 @@ public class ReflectUtils {
     }
 
     @SuppressWarnings("unchecked")
-    public static void createLanguageNode(String name) {
-        String key = "types."+name+"classinstance";
-        if (Language.keyExists(key)) return;
-
-        try {
-            var localizedLanguageMap = (Map<String, String>) localizedLanguage.get(null);
-            localizedLanguageMap.put(key, StringUtils.titleCase(name) + " instance");
-        } catch (IllegalAccessException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    @SuppressWarnings("unchecked")
     public static <T extends AssignabilityBridge> void registerClassInfo(String name, Class<T> clazz) {
         if (Classes.getExactClassInfo(clazz) != null) return;
-
         name = StringUtils.getLowerCase(name);
-        createLanguageNode(name);
-        ClassInfo<T> info = new ClassInfo<>(clazz, name + "classinstance")
-            .serializeAs(ClassInstance.class)
-            .parser((Parser<? extends T>) Types.classParser);
+
         try {
-            var exactClassInfosMap = (Map<Class<?>, ClassInfo<?>>) exactClassInfos.get(null);
-            exactClassInfosMap.put(clazz, info);
+            // create language node
+            String languageKey = "types."+name+"classinstance";
+            var localizedLanguageMap = (Map<String, String>) localizedLanguage.get(null);
+            localizedLanguageMap.put(languageKey, StringUtils.titleCase(name) + " instance");
+
+            // register the classinfo
+            ClassInfo<T> info = new SubClassInfo<>(clazz, name);
+
+            allowRegistration();
+            Classes.registerClass(info);
+            disableRegistration();
+
+            // remove from temp classinfos because we aren't going to sort
+            var tempClassInfosList = (List<ClassInfo<?>>) tempClassInfos.get(null);
+            tempClassInfosList.remove(info);
+
+            // preemptively add to super class infos to avoid sorting
+            var superClassInfosMap = (Map<Class<?>, ClassInfo<?>>) superClassInfos.get(null);
+            superClassInfosMap.put(clazz, info);
 
         } catch (IllegalAccessException e) {
             throw new RuntimeException(e);
