@@ -10,7 +10,7 @@ import org.skriptlang.skript.log.runtime.ErrorSource;
 import static com.novystxr.classysk.api.Modifier.PRIVATE;
 import static com.novystxr.classysk.api.Modifier.PROTECTED;
 
-public class FieldValidator extends Validator<SkriptField> {
+public class FieldValidator extends Validator<SkriptField, FieldHolder> {
 
     private final String fieldName;
     private final boolean isStatic;
@@ -44,16 +44,12 @@ public class FieldValidator extends Validator<SkriptField> {
     }
 
     @Override
-    protected @Nullable SkriptField getProductFromClass(SkriptClass skriptClass) {
-        return getProductFromHolder(skriptClass);
-    }
-
-    @Override
     protected @Nullable SkriptField getProductFromInstance(ClassInstance instance) {
         return getProductFromHolder(instance);
     }
 
-    private @Nullable SkriptField getProductFromHolder(FieldHolder holder) {
+    @Override
+    protected @Nullable SkriptField getProductFromHolder(FieldHolder holder) {
         SkriptField field = holder.getField(fieldName);
         if (field == null) {
             Skript.error("Could not resolve field '%s'", fieldName);

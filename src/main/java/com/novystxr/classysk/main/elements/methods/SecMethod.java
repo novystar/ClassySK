@@ -67,6 +67,11 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
         .supplier(SecMethod::new)
         .build();
 
+    public static SyntaxInfo<SecMethod> INTERFACE_INFO = SyntaxInfo.builder(SecMethod.class)
+        .addPattern("[public] [:default|abstract] <"+ Classysk.NAME_PATTERN +">\\([<.+>]\\) [(\\:\\:|returns|->) %-*classinfo%]")
+        .supplier(SecMethod::new)
+        .build();
+
     public static SyntaxInfo<SecMethod> INFO = SyntaxInfo.builder(SecMethod.class)
         .addPattern("(:public|:protected|:private) [:final] [:static|:abstract|:override] <"+ Classysk.NAME_PATTERN +">\\([<.+>]\\) [(\\:\\:|returns|->) %-*classinfo%]")
         .supplier(SecMethod::new)

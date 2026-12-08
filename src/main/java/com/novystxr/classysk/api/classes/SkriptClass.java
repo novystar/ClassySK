@@ -8,6 +8,7 @@ import com.novystxr.classysk.api.ModifierHolder;
 import com.novystxr.classysk.api.assignability.AssignabilityBridge;
 import com.novystxr.classysk.api.fields.FieldHolder;
 import com.novystxr.classysk.api.fields.SkriptField;
+import com.novystxr.classysk.api.methods.MethodHolder;
 import com.novystxr.classysk.api.methods.MethodParser.ParsedMethodReference;
 import com.novystxr.classysk.api.methods.MethodRegistry;
 import com.novystxr.classysk.api.methods.MethodRegistry.MethodIdentifier;
@@ -19,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The single non-instance version of a class
  */
-public class SkriptClass implements FieldHolder, ModifierHolder {
+public class SkriptClass implements MethodHolder, FieldHolder, ModifierHolder {
 
     public final String name;
     public final String extendsName;
@@ -94,6 +95,7 @@ public class SkriptClass implements FieldHolder, ModifierHolder {
         return StringUtils.titleCase(name);
     }
 
+    @Override
     public SkriptMethod getExactMethod(MethodIdentifier identifier) {
         if (identifier.isStatic()) return methodRegistry.getExactMethod(identifier);
         return inheritanceStream()
@@ -102,6 +104,7 @@ public class SkriptClass implements FieldHolder, ModifierHolder {
             .findFirst().orElse(null);
     }
 
+    @Override
     public SkriptMethod[] getCandidates(ParsedMethodReference reference) {
         List<SkriptMethod> result = methodRegistry.getOverloadCandidates(reference);
         if (!reference.isStatic()) {
