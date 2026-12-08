@@ -2,7 +2,6 @@ package com.novystxr.classysk.api.classes;
 
 import java.util.*;
 
-import com.novystxr.classysk.Classysk;
 import com.novystxr.classysk.api.assignability.AssignabilityBridge;
 import com.novystxr.classysk.api.assignability.SubclassManager;
 import com.novystxr.classysk.api.assignability.TypedInstanceWrapper;
