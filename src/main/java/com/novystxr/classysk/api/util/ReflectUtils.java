@@ -66,9 +66,8 @@ public class ReflectUtils {
 
         try {
             // create language node
-            String languageKey = "types."+name+"classinstance";
             var localizedLanguageMap = (Map<String, String>) localizedLanguage.get(null);
-            localizedLanguageMap.put(languageKey, StringUtils.titleCase(name) + " instance");
+            localizedLanguageMap.put("types."+name+"classinstance", StringUtils.titleCase(name) + " instance");
 
             // register the classinfo
             ClassInfo<T> info = new SubClassInfo<>(clazz, name);
@@ -79,7 +78,7 @@ public class ReflectUtils {
             var exactClassInfosMap = (Map<Class<?>, ClassInfo<?>>) exactClassInfos.get(null);
             exactClassInfosMap.put(clazz, info);
 
-            // preemptively add to super class infos to avoid sorting
+            // preemptively add to superClassInfos to avoid sorting
             var superClassInfosMap = (Map<Class<?>, ClassInfo<?>>) superClassInfos.get(null);
             superClassInfosMap.put(clazz, info);
 
