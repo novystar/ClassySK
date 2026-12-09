@@ -74,6 +74,11 @@ public class StructClass extends Structure {
     private Node node;
 
     @Override
+    public Priority getPriority() {
+        return new Priority(100);
+    }
+
+    @Override
     public boolean init(Literal<?>[] args, int pattern, ParseResult result, @UnknownNullability EntryContainer entryContainer) {
         if (entryContainer == null) return false;
         name = StringUtils.getLowerCase(result.regexes.getFirst());
