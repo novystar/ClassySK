@@ -96,6 +96,11 @@ public class SkriptClass implements MethodHolder, FieldHolder, ModifierHolder {
     }
 
     @Override
+    public MethodRegistry methodRegistry() {
+        return methodRegistry;
+    }
+
+    @Override
     public SkriptMethod getExactMethod(MethodIdentifier identifier) {
         if (identifier.isStatic()) return methodRegistry.getExactMethod(identifier);
         return inheritanceStream()
