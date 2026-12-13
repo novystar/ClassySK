@@ -5,7 +5,7 @@ import ch.njol.skript.lang.Expression;
 import ch.njol.skript.registrations.Classes;
 import com.novystxr.classysk.api.Validator;
 import com.novystxr.classysk.api.classes.ClassInstance;
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.methods.MethodParser.ParsedMethodReference;
 import com.novystxr.classysk.api.methods.MethodParser.ReferenceArgument;
 import com.novystxr.classysk.api.methods.SkriptMethod.MethodArgument;
@@ -25,7 +25,7 @@ public class MethodValidator extends Validator<MethodReference> {
     private final boolean expectsReturn;
     private final boolean isSuper;
 
-    public MethodValidator(ErrorSource errorSource, SkriptClass contextClass, @NotNull MethodParser.ParsedMethodReference reference, boolean expectsReturn, boolean isSuper) {
+    public MethodValidator(ErrorSource errorSource, ClassIdentity contextClass, @NotNull MethodParser.ParsedMethodReference reference, boolean expectsReturn, boolean isSuper) {
         super(errorSource, contextClass);
 
         this.parsedReference = reference;
@@ -34,7 +34,7 @@ public class MethodValidator extends Validator<MethodReference> {
     }
 
     @Override
-    protected @Nullable MethodReference getProductFromClass(SkriptClass skriptClass) {
+    protected @Nullable MethodReference getProductFromClass(ClassIdentity skriptClass) {
         if (isSuper) skriptClass = skriptClass.getExtends();
 
         SkriptMethod[] candidates = skriptClass.getCandidates(parsedReference);
@@ -55,7 +55,7 @@ public class MethodValidator extends Validator<MethodReference> {
 
     @Override
     protected @Nullable MethodReference getProductFromInstance(ClassInstance instance) {
-        MethodReference product = product(); SkriptClass parent = parent();
+        MethodReference product = product(); ClassIdentity parent = parent();
 
         // full validation if exact method is not yet known, or it can't possibly assign to this instance's concrete type
         if (product == null || !parent.inherits(product.getOrigin())) {
@@ -63,7 +63,7 @@ public class MethodValidator extends Validator<MethodReference> {
         }
         // if we are at this validation stage the parent class isn't identical but still assignable
         // so we try to shortcut to the new method using information from the previous known one
-        SkriptClass target = isSuper ? contextClass().getExtends() : parent;
+        ClassIdentity target = isSuper ? contextClass().getExtends() : parent;
         SkriptMethod method = target.getExactMethod(product.method().identifier);
 
         if (method == null) { // if that failed completely re-validate
@@ -74,8 +74,8 @@ public class MethodValidator extends Validator<MethodReference> {
     }
 
     @Override
-    protected boolean validate(MethodReference method, SkriptClass contextClass) {
-        SkriptClass origin = method.getOrigin();
+    protected boolean validate(MethodReference method, ClassIdentity contextClass) {
+        ClassIdentity origin = method.getOrigin();
         if (expectsReturn && method.type() == null) {
             Skript.error("This method can't return anything");
             return false;

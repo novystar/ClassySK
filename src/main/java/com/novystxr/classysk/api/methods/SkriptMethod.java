@@ -7,7 +7,7 @@ import ch.njol.skript.variables.Variables;
 import com.novystxr.classysk.api.AccessModifiable;
 import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.classes.ClassManager;
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.methods.MethodRegistry.MethodIdentifier;
 import com.novystxr.classysk.api.util.DefaultValue;
 import com.novystxr.classysk.main.elements.methods.SecMethod;
@@ -89,7 +89,7 @@ public class SkriptMethod implements AccessModifiable {
         trigger.execute(methodEvent);
     }
 
-    public SkriptClass getOrigin() {
+    public ClassIdentity getOrigin() {
         return ClassManager.getClass(origin);
     }
 
@@ -143,7 +143,7 @@ public class SkriptMethod implements AccessModifiable {
         return secMethod == null ? null : secMethod.result;
     }
 
-    public static SkriptClass getContextClass(ParserInstance parser) {
+    public static ClassIdentity getContextClass(ParserInstance parser) {
         SecMethod secMethod = getMethodSection(parser);
         return secMethod == null ? null : secMethod.contextClass;
     }
@@ -158,7 +158,7 @@ public class SkriptMethod implements AccessModifiable {
             return method.type;
         }
         @Override
-        public SkriptClass getOrigin() {
+        public ClassIdentity getOrigin() {
             return method.getOrigin();
         }
         @Override

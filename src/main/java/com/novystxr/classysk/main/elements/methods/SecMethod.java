@@ -14,7 +14,7 @@ import com.novystxr.classysk.api.methods.MethodEvent;
 import com.novystxr.classysk.api.methods.MethodParser;
 import com.novystxr.classysk.api.methods.SkriptMethod;
 import com.novystxr.classysk.api.methods.SkriptMethod.MethodArgument;
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.util.DefaultValue;
 import com.novystxr.classysk.api.util.StringUtils;
 import com.novystxr.classysk.api.util.ExprUtils;
@@ -80,7 +80,7 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
     private SectionNode sectionNode;
     public SkriptMethod result;
 
-    public SkriptClass contextClass;
+    public ClassIdentity contextClass;
 
     @Override
     public boolean init(Expression<?>[] exprs, int pattern, Kleenean isDelayed, ParseResult result, SectionNode sectionNode, List<TriggerItem> triggerItems) {
@@ -142,11 +142,10 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
         return true;
     }
 
-    public boolean register(SkriptClass contextClass) {
-        if (result.origin == null)
-            result.origin = contextClass.name;
+    public boolean register(ClassIdentity contextClass) {
+        if (result.origin == null) result.origin = contextClass.getName();
         this.contextClass = contextClass;
-        return contextClass.methodRegistry.registerMethod(result);
+        return contextClass.registerMethod(result);
     }
 
     @SuppressWarnings("unchecked")

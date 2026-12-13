@@ -10,8 +10,9 @@ import ch.njol.skript.lang.*;
 import ch.njol.skript.lang.SkriptParser.ParseResult;
 import ch.njol.skript.log.SkriptLogger;
 import com.novystxr.classysk.api.Modifier;
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.classes.ClassManager;
+import com.novystxr.classysk.api.classes.SkriptClass;
 import com.novystxr.classysk.api.methods.SkriptMethod;
 import com.novystxr.classysk.api.util.ParserUtils;
 import com.novystxr.classysk.api.util.StringUtils;
@@ -70,43 +71,43 @@ public class StructClass extends Structure {
     private SkriptClass newClass;
 
     private String name;
-    private String extendsName;
+    private String extend;
     private Node node;
 
     @Override
     public boolean init(Literal<?>[] args, int pattern, ParseResult result, @UnknownNullability EntryContainer entryContainer) {
         if (entryContainer == null) return false;
         name = StringUtils.getLowerCase(result.regexes.getFirst());
-        extendsName = result.hasTag("extends") ? StringUtils.getLowerCase(result.regexes.get(1)) : null;
+        extend = result.hasTag("extends") ? StringUtils.getLowerCase(result.regexes.get(1)) : null;
 
         if (ClassManager.classExists(name)) {
             Skript.error("A class named '%s' already exists", name);
             return false;
         }
-        newClass = new SkriptClass(name, extendsName, Modifier.collect(result.tags));
+        newClass = new SkriptClass(name, Modifier.collect(result.tags), extend);
 
         for (Node node : entryContainer.getUnhandledNodes()) {
             var element = ParserUtils.parseNodeAsInfos(node, "Could not recognize entry: "+node.getKey(), EffField.INFO, SecMethod.INFO);
 
-            if (element instanceof EffField effField) {
-                String fieldName = effField.name;
-                if (newClass.fields.putIfAbsent(fieldName, effField.withOrigin(name)) == null) {
-                    fieldSyntaxes.add(effField);
+            if (element instanceof EffField fieldSyntax) {
+                String fieldName = fieldSyntax.name;
+                if (newClass.registerField(fieldSyntax.withOrigin(name))) {
+                    fieldSyntaxes.add(fieldSyntax);
                 } else {
-                    Skript.error("Field named '"+fieldName+"' already exists in this class");
+                    Skript.error("Field named '%s' already exists in this class", fieldName);
                     return false;
                 }
-            } else if (element instanceof SecMethod secMethod) {
-                if (secMethod.result.hasModifier(Modifier.ABSTRACT) && !newClass.hasModifier(Modifier.ABSTRACT)) {
+            } else if (element instanceof SecMethod methodSyntax) {
+                if (methodSyntax.result.hasModifier(Modifier.ABSTRACT) && !newClass.hasModifier(Modifier.ABSTRACT)) {
                     Skript.error("Abstract methods can't be used here");
                     return false;
                 }
-                if (secMethod.result.hasModifier(Modifier.OVERRIDE) && extendsName == null) {
+                if (methodSyntax.result.hasModifier(Modifier.OVERRIDE) && extend == null) {
                     Skript.error("This class does not extend any other");
                     return false;
                 }
-                if (secMethod.register(newClass)) {
-                    methodSyntaxes.add(secMethod);
+                if (methodSyntax.register(newClass)) {
+                    methodSyntaxes.add(methodSyntax);
                 } else {
                     Skript.error("Method with that signature already exists in this class");
                     return false;
@@ -132,7 +133,7 @@ public class StructClass extends Structure {
             unregisterClass();
             return false;
         }
-        SkriptClass target = newClass.getExtends();
+        ClassIdentity target = newClass.getExtends();
         if (target != null) {
             if (target.hasModifier(Modifier.FINAL)) {
                 Skript.error("Can't extend a class that is final");
@@ -148,8 +149,8 @@ public class StructClass extends Structure {
                 unregisterClass();
                 return false;
             }
-        } else if (extendsName != null) {
-            Skript.error("Class named '%s' does not exist", StringUtils.titleCase(newClass.extendsName));
+        } else if (extend != null) {
+            Skript.error("Class named '%s' does not exist", StringUtils.titleCase(extend));
             unregisterClass();
             return false;
         }
@@ -178,7 +179,7 @@ public class StructClass extends Structure {
     }
 
     private boolean cyclic() {
-        Set<SkriptClass> matches = new HashSet<>();
+        Set<ClassIdentity> matches = new HashSet<>();
         return newClass.inheritanceStream()
             .anyMatch(target -> !matches.add(target));
     }
@@ -196,7 +197,7 @@ public class StructClass extends Structure {
         return true;
     }
 
-    private boolean validateOverrides(@NotNull SkriptClass target) {
+    private boolean validateOverrides(@NotNull ClassIdentity target) {
         for (EffField field : fieldSyntaxes) {
             SkriptLogger.setNode(field.getNode());
 
@@ -205,7 +206,7 @@ public class StructClass extends Structure {
                 return false;
             }
         }
-        List<SkriptMethod> abstractMethods = target.methodRegistry.getAbstract();
+        List<SkriptMethod> abstractMethods = target.methodRegistry().getAbstract();
         for (SecMethod methodSyntax : methodSyntaxes) {
             SkriptLogger.setNode(methodSyntax.getNode());
 

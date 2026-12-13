@@ -14,7 +14,7 @@ import com.novystxr.classysk.api.Validator;
 import com.novystxr.classysk.api.fields.FieldHolder;
 import com.novystxr.classysk.api.classes.ClassInstance;
 import com.novystxr.classysk.api.classes.ClassManager;
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.fields.FieldValidator;
 import com.novystxr.classysk.api.fields.SkriptField;
 import com.novystxr.classysk.api.methods.SkriptMethod;
@@ -48,7 +48,7 @@ public class ExprFieldAccess extends SimpleExpression<Object> implements KeyProv
     private boolean isStatic;
     private String fieldName;
 
-    private SkriptClass skriptClass;
+    private ClassIdentity clazz;
     private Variable<?> variable;
 
     private Kleenean shouldBeSingle;
@@ -62,23 +62,21 @@ public class ExprFieldAccess extends SimpleExpression<Object> implements KeyProv
     @SuppressWarnings("unchecked")
     public boolean init(Expression<?>[] exprs, int pattern, Kleenean isDelayed, ParseResult result) {
         isStatic = pattern == 1;
-        SkriptClass contextClass = SkriptMethod.getContextClass(getParser());
+        ClassIdentity contextClass = SkriptMethod.getContextClass(getParser());
         fieldName = getConfigLowerCase(result.regexes.get(pattern));
 
         validator = new FieldValidator(getErrorSource(), contextClass, fieldName, isStatic);
         if (isStatic) {
             String className = getLowerCase(result.regexes.getFirst());
-            skriptClass = ClassManager.getClass(className);
-            if (skriptClass == null) {
+            clazz = ClassManager.getClass(className);
+            if (clazz == null) {
                 Skript.error("Class '%s' does not exist", titleCase(className));
                 return false;
             }
-            if (!validator.validateStatic(skriptClass))
-                return false;
+            if (!validator.validateStatic(clazz)) return false;
         } else {
             if (!validator.validateExpression((Expression<ClassInstance>) exprs[0]))
                 return false;
-
             if (exprs[0].getSource() instanceof Variable<?> var)
                 variable = var;
         }
@@ -91,7 +89,7 @@ public class ExprFieldAccess extends SimpleExpression<Object> implements KeyProv
     @Override
     protected Object @Nullable [] get(Event event) {
         keys = null; toGenerate = 0;
-        FieldHolder holder = isStatic ? skriptClass : validator.getValidInstance(event);
+        FieldHolder holder = isStatic ? clazz : validator.getValidInstance(event);
         if (holder == null) return null;
 
         Object[] values = holder.getFieldValue(fieldName);
@@ -153,7 +151,7 @@ public class ExprFieldAccess extends SimpleExpression<Object> implements KeyProv
 
     @Override
     public void change(Event event, Object @Nullable [] delta, ChangeMode mode, @NotNull String @Nullable [] keys) {
-        FieldHolder holder = isStatic ? skriptClass : validator.getValidInstance(event);
+        FieldHolder holder = isStatic ? clazz : validator.getValidInstance(event);
         if (holder == null) return;
 
         SkriptField field = validator.product();

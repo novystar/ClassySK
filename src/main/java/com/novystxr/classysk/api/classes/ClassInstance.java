@@ -8,6 +8,7 @@ import com.novystxr.classysk.api.assignability.SubclassManager;
 import com.novystxr.classysk.api.assignability.TypedInstanceWrapper;
 import com.novystxr.classysk.api.fields.FieldHolder;
 import com.novystxr.classysk.api.fields.SkriptField;
+import com.novystxr.classysk.api.util.StringUtils;
 import org.jetbrains.annotations.Nullable;
 
 public class ClassInstance implements FieldHolder, AssignabilityBridge {
@@ -24,14 +25,30 @@ public class ClassInstance implements FieldHolder, AssignabilityBridge {
             subclassManager.newInstance(name) : new ClassInstance(name));
     }
 
-    public final String name;
-    public final Map<String, Object[]> fieldValues = new HashMap<>();
-    public final Map<String, String[]> fieldKeys = new HashMap<>();
+    protected final String name;
+    private final Map<String, TypedInstanceWrapper> wrappers = new HashMap<>();
+
+    private final Map<String, Object[]> fieldValues = new HashMap<>();
+    private final Map<String, String[]> fieldKeys = new HashMap<>();
 
     public ClassInstance(String name) {
         this.name = name;
     }
 
+    public String getName() {
+        return name;
+    }
+
+    public String getEffectiveName() {
+        return StringUtils.titleCase(getName());
+    }
+
+    public ClassIdentity getParent() {
+        return ClassManager.getClass(getName());
+    }
+
+
+    // FieldHolder
     @Override
     public Map<String, Object[]> fieldValues() {
         return fieldValues;
@@ -43,6 +60,11 @@ public class ClassInstance implements FieldHolder, AssignabilityBridge {
     }
 
     @Override
+    public @Nullable SkriptField getField(String fieldName) {
+        return getParent().getField(fieldName);
+    }
+
+    @Override
     public void setDefaults() {
         getParent().inheritanceStream().forEach(target -> target.fields.values().stream()
             .filter(field -> !field.isStatic() && !fieldExists(field.name))
@@ -50,25 +72,15 @@ public class ClassInstance implements FieldHolder, AssignabilityBridge {
         );
     }
 
-    @Override
-    public @Nullable SkriptField getField(String fieldName) {
-        return getParent().getField(fieldName);
-    }
-
+    // AssignabilityBridge
     @Override
     public ClassInstance unwrap() {
         return this;
     }
 
-    private final Map<String, TypedInstanceWrapper> wrappers = new HashMap<>();
-
     @Override
     public AssignabilityBridge wrap(String asName) {
         return wrappers.computeIfAbsent(asName, k -> TypedInstanceWrapper.newInstance(this, asName));
-    }
-
-    public SkriptClass getParent() {
-        return ClassManager.getClass(name);
     }
 
 }

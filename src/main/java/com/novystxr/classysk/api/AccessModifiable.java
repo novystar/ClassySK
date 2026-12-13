@@ -1,13 +1,13 @@
 package com.novystxr.classysk.api;
 
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 
 public interface AccessModifiable extends ModifierHolder {
 
     boolean isPlural();
     Class<?> type();
 
-    SkriptClass getOrigin();
+    ClassIdentity getOrigin();
 
     default boolean isStatic() {
         return hasModifier(Modifier.STATIC);

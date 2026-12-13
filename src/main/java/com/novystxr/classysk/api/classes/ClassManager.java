@@ -10,7 +10,7 @@ import java.util.*;
 
 public class ClassManager {
 
-    private static final Map<String, SkriptClass> classes = new HashMap<>();
+    private static final Map<String, ClassIdentity> classes = new HashMap<>();
     static final Map<String, Set<ClassInstance>> instances = new HashMap<>();
 
     static final Map<String, Map<String, Object[]>> staticFieldValues = new HashMap<>();
@@ -50,7 +50,7 @@ public class ClassManager {
         }
     }
 
-    public static void createWrapperConverters(SkriptClass skriptClass) {
+    public static void createWrapperConverters(ClassIdentity skriptClass) {
         if (Classysk.TYPES_ALLOWED) {
             Class<? extends AssignabilityBridge> bridgeType = skriptClass.getSubInterface();
             skriptClass.inheritanceStream().skip(1).forEach(target ->
@@ -59,7 +59,7 @@ public class ClassManager {
         }
     }
 
-    public static void registerClass(SkriptClass skriptClass) {
+    public static void registerClass(ClassIdentity skriptClass) {
         String name = skriptClass.name;
         classes.put(name, skriptClass);
 
@@ -80,15 +80,21 @@ public class ClassManager {
 
     }
 
-    public static SkriptClass getClass(String name) {
+    public static ClassIdentity getClass(String name) {
         return classes.get(name);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T extends ClassIdentity> T getClass(String name, Class<T> clazz) {
+        ClassIdentity identity = getClass(name);
+        return clazz.isInstance(identity) ? (T) identity : null;
     }
 
     public static boolean classExists(String name) {
         return classes.containsKey(name);
     }
 
-    public static Collection<SkriptClass> getClasses() {
+    public static Collection<ClassIdentity> getClasses() {
         return classes.values();
     }
 

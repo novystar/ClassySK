@@ -30,13 +30,13 @@ public class Types {
         }
 
         @Override
-        public String toString(ClassInstance o, int flags) {
-            return StringUtils.titleCase(o.name) + " instance";
+        public String toString(ClassInstance instance, int flags) {
+            return instance.getEffectiveName() + " instance";
         }
 
         @Override
-        public String toVariableNameString(ClassInstance o) {
-            return StringUtils.titleCase(o.name) + " instance" + " (" + o.hashCode() + ")";
+        public String toVariableNameString(ClassInstance instance) {
+            return instance.getEffectiveName() + " instance" + " (" + instance.hashCode() + ")";
         }
     };
 
@@ -78,19 +78,19 @@ public class Types {
             )
             .name("Class Instance")
             .property(Property.NAME, "The name of the class this instance belongs to", addon,
-                ExpressionPropertyHandler.of(instance -> instance.name, String.class))
+                ExpressionPropertyHandler.of(ClassInstance::getName, String.class))
             .description("Instance version of a class, holds non-static methods and fields, representing a created instance of a class.")
             .parser(classParser)
             .serializer(new Serializer<>() {
                 @Override
-                public Fields serialize(ClassInstance o) {
+                public Fields serialize(ClassInstance instance) {
                     Fields fields = new Fields();
-                    fields.putObject("name", o.name);
+                    fields.putObject("name", instance.getName());
 
-                    for (var entry : o.fieldValues().entrySet()) {
+                    for (var entry : instance.fieldValues().entrySet()) {
                         String fieldName = entry.getKey();
                         Object[] value = entry.getValue();
-                        SerializableField sField = new SerializableField(value, o.fieldKeys.get(fieldName));
+                        SerializableField sField = new SerializableField(value, instance.fieldKeys().get(fieldName));
 
                         if (sField.canBeSaved()) {
                             fields.putObject("field:" + fieldName, sField);
@@ -112,9 +112,9 @@ public class Types {
                         SerializableField sField = context.getObject(SerializableField.class);
                         if (sField == null) throw new StreamCorruptedException();
 
-                        instance.fieldValues.put(fieldName, sField.value);
+                        instance.fieldValues().put(fieldName, sField.value);
                         if (sField.keys != null) {
-                            instance.fieldKeys.put(fieldName, sField.keys);
+                            instance.fieldKeys().put(fieldName, sField.keys);
                         }
                     }
                     return instance;

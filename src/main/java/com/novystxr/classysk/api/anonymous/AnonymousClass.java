@@ -7,7 +7,7 @@ import org.bukkit.event.Event;
 public class AnonymousClass extends SkriptClass {
 
     public AnonymousClass(String name) {
-        super(name, name, Modifier.none());
+        super(name, Modifier.none(), name);
     }
 
     @Override

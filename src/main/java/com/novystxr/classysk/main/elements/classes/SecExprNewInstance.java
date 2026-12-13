@@ -66,16 +66,16 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
     @Override
     public boolean init(Expression<?>[] expressions, int pattern, Kleenean delayed, ParseResult result, @Nullable SectionNode sectionNode, @Nullable List<TriggerItem> triggerItems) {
         name = StringUtils.getLowerCase(result.regexes.getFirst());
-        skriptClass = ClassManager.getClass(name);
-        if (skriptClass == null) {
+        skriptClass = ClassManager.getClass(name, SkriptClass.class);
+        if (skriptClass != null) {
             Skript.error("Class '%s' does not exist", StringUtils.titleCase(name));
             return false;
         }
-        SkriptClass contextClass = SkriptMethod.getContextClass(getParser());
+        ClassIdentity contextClass = SkriptMethod.getContextClass(getParser());
         SkriptClass anonymous = null;
 
         List<SecMethod> methods = new ArrayList<>();
-        List<SkriptMethod> abstractMethods = skriptClass.methodRegistry.getAbstract();
+        List<SkriptMethod> abstractMethods = skriptClass.methodRegistry().getAbstract();
 
         if (sectionNode != null) {
             for (Node node : sectionNode) {
@@ -180,7 +180,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
     }
 
     @Override
-    public SkriptClass getContextClass() {
+    public ClassIdentity getContextClass() {
         return skriptClass;
     }
 

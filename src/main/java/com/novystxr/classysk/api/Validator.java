@@ -12,7 +12,7 @@ import com.novystxr.classysk.api.assignability.AssignabilityBridge;
 import com.novystxr.classysk.api.classes.ClassContextHolder;
 import com.novystxr.classysk.api.classes.ClassInstance;
 import com.novystxr.classysk.api.classes.ClassManager;
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.util.SimpleErrorHandler;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.NotNull;
@@ -22,8 +22,8 @@ import org.skriptlang.skript.log.runtime.RuntimeErrorProducer;
 
 import java.util.*;
 
-public abstract class Validator<P extends AccessModifiable, H> implements RuntimeErrorProducer {
-    private final SkriptClass contextClass;
+public abstract class Validator<P extends AccessModifiable> implements RuntimeErrorProducer {
+    private final ClassIdentity contextClass;
 
     private P product = null;
     private final List<P> guesses = new ArrayList<>();
@@ -31,13 +31,13 @@ public abstract class Validator<P extends AccessModifiable, H> implements Runtim
     private final ErrorSource errorSource;
     private Expression<ClassInstance> instanceExpr;
 
-    protected SkriptClass parent;
+    protected ClassIdentity parent;
 
     /**
      * This is set before validation, so it will be up to date for the relevant instance
      * @return The last known parent class to this validator
      */
-    public final SkriptClass parent() {
+    public final ClassIdentity parent() {
         return parent;
     }
 
@@ -55,7 +55,7 @@ public abstract class Validator<P extends AccessModifiable, H> implements Runtim
     /**
      * Extend with extra data that is necessary
      */
-    public Validator(ErrorSource errorSource, SkriptClass contextClass) {
+    public Validator(ErrorSource errorSource, ClassIdentity contextClass) {
         this.errorSource = errorSource;
         this.contextClass = contextClass;
     }
@@ -63,13 +63,13 @@ public abstract class Validator<P extends AccessModifiable, H> implements Runtim
     /**
      * Validate your signature and set any extra data
      */
-    protected abstract boolean validate(P product, @Nullable SkriptClass contextClass);
+    protected abstract boolean validate(P product, @Nullable ClassIdentity contextClass);
 
-    protected abstract @Nullable P getProductFromHolder(H holder);
+    protected abstract @Nullable P getProductFromClass(ClassIdentity identity);
 
     protected abstract @Nullable P getProductFromInstance(ClassInstance instance);
 
-    protected SkriptClass contextClass() {
+    protected ClassIdentity contextClass() {
         return contextClass == null ? null : contextClass.refresh();
     }
 
@@ -78,11 +78,11 @@ public abstract class Validator<P extends AccessModifiable, H> implements Runtim
      * If any specific classes could not be inferred, this returns a collection of every class.
      */
     @SuppressWarnings("UnstableApiUsage")
-    public static Collection<SkriptClass> getPossibleClasses(Expression<? extends ClassInstance> expr) {
+    public static Collection<ClassIdentity> getPossibleClasses(Expression<? extends ClassInstance> expr) {
         if (expr.getSource() instanceof ClassContextHolder holder) {
             return List.of(holder.getContextClass());
         }
-        List<SkriptClass> possibleClasses = new ArrayList<>();
+        List<ClassIdentity> possibleClasses = new ArrayList<>();
         Collection<Class<?>> possibleTypes;
 
         HintManager hintManager = ParserInstance.get().getHintManager();
@@ -174,13 +174,13 @@ public abstract class Validator<P extends AccessModifiable, H> implements Runtim
         this.instanceExpr = expr;
         LogEntry error;
 
-        SkriptClass lastGuessedClass = null;
+        ClassIdentity lastGuessedClass = null;
         try (var handler = new SimpleErrorHandler().start()) {
-            for (SkriptClass skriptClass : getPossibleClasses(expr)) {
-                P product = getProductFromClass(skriptClass);
+            for (ClassIdentity clazz : getPossibleClasses(expr)) {
+                P product = getProductFromClass(clazz);
                 if (product != null && validate(product, contextClass())) {
                     guesses.add(product);
-                    lastGuessedClass = skriptClass;
+                    lastGuessedClass = contextClass;
                 }
             }
             error = handler.getLastError();
@@ -201,12 +201,12 @@ public abstract class Validator<P extends AccessModifiable, H> implements Runtim
 
     /**
      * Validates a class against the reference
-     * @param skriptClass The class to validate
+     * @param clazz The class to validate
      * @return true if the class was valid, false if it was not
      */
-    public final boolean validateStatic(@NotNull SkriptClass skriptClass) {
-        this.product = getProductFromClass(skriptClass);
-        this.parent = skriptClass;
+    public final boolean validateStatic(@NotNull ClassIdentity clazz) {
+        this.product = getProductFromClass(clazz);
+        this.parent = clazz;
         if (product == null) return false;
 
         return validate(product, contextClass());
@@ -224,7 +224,7 @@ public abstract class Validator<P extends AccessModifiable, H> implements Runtim
             error("Target instance was not set");
             return false;
         }
-        SkriptClass parent = newInstance.getParent();
+        ClassIdentity parent = newInstance.getParent();
         if (parent == null) {
             error("Target instance has no parent class");
             return false;

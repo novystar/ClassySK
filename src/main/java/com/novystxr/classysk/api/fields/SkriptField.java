@@ -3,7 +3,7 @@ package com.novystxr.classysk.api.fields;
 import com.novystxr.classysk.api.AccessModifiable;
 import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.classes.ClassManager;
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.util.DefaultValue;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,7 +25,7 @@ public class SkriptField implements AccessModifiable {
     }
 
     @Override
-    public SkriptClass getOrigin() {
+    public ClassIdentity getOrigin() {
         return ClassManager.getClass(origin);
     }
 

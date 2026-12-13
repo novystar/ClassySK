@@ -1,0 +1,113 @@
+package com.novystxr.classysk.api.classes;
+
+import java.util.*;
+import java.util.stream.Stream;
+
+import com.novystxr.classysk.api.Modifier;
+import com.novystxr.classysk.api.ModifierHolder;
+import com.novystxr.classysk.api.assignability.AssignabilityBridge;
+import com.novystxr.classysk.api.fields.FieldHolder;
+import com.novystxr.classysk.api.fields.SkriptField;
+import com.novystxr.classysk.api.methods.MethodHolder;
+import com.novystxr.classysk.api.methods.MethodRegistry;
+import com.novystxr.classysk.api.util.StringUtils;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Base version of a class-type used for registration, all other class-types extend this.
+ */
+public abstract class ClassIdentity implements MethodHolder, FieldHolder, ModifierHolder {
+
+    protected final String name;
+    private final Modifier[] modifiers;
+
+    protected final MethodRegistry methodRegistry = new MethodRegistry();
+    protected final Map<String, SkriptField> fields = new HashMap<>();
+
+    public ClassIdentity(String name, Modifier[] modifiers) {
+        this.name = name;
+        this.modifiers = modifiers;
+    }
+
+    public abstract Stream<? extends ClassIdentity> implementsStream();
+
+    public abstract SkriptClass getExtends();
+
+
+    public Stream<? extends ClassIdentity> inheritanceStream() {
+        return Stream.concat(extendsStream(), implementsStream());
+    }
+
+    public Stream<? extends ClassIdentity> extendsStream() {
+        return Stream.iterate(this, Objects::nonNull, ClassIdentity::getExtends);
+    }
+
+    public ClassIdentity[] getImplements() {
+        return implementsStream().toArray(ClassIdentity[]::new);
+    }
+
+    public boolean inherits(@Nullable ClassIdentity otherClass) {
+        return otherClass != null && inheritanceStream()
+            .anyMatch(target -> target == otherClass);
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getEffectiveName() {
+        return StringUtils.titleCase(getName());
+    }
+
+    public ClassIdentity refresh() {
+        return ClassManager.getClass(getName());
+    }
+
+
+    public Class<? extends AssignabilityBridge> getSubInterface() {
+        return AssignabilityBridge.getSubInterface(name);
+    }
+
+    public Class<? extends ClassInstance> getSubclass() {
+        return ClassInstance.getSubclass(name);
+    }
+
+
+    public boolean registerField(SkriptField field) {
+        return fields.putIfAbsent(field.name, field) == null;
+    }
+
+    // FieldHolder
+    @Override
+    public Map<String, Object[]> fieldValues() {
+        return ClassManager.staticFieldValues.computeIfAbsent(name, key -> new HashMap<>());
+    }
+
+    @Override
+    public Map<String, String[]> fieldKeys() {
+        return ClassManager.staticFieldKeys.computeIfAbsent(name, key -> new HashMap<>());
+    }
+
+    @Override
+    public void setDefaults() {
+        for (SkriptField field : fields.values()) {
+            if (!field.isStatic()) continue;
+            if (fieldExists(field.name)) continue;
+
+            resetField(field.name);
+        }
+    }
+
+    // MethodHolder
+    @Override
+    public MethodRegistry methodRegistry() {
+        return methodRegistry;
+    }
+
+    // ModifierHolder
+    @Override
+    public Modifier[] modifiers() {
+        return modifiers;
+    }
+
+}
