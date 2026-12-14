@@ -65,7 +65,7 @@ public class ExprFieldAccess extends SimpleExpression<Object> implements KeyProv
         ClassIdentity contextClass = SkriptMethod.getContextClass(getParser());
         fieldName = getConfigLowerCase(result.regexes.get(pattern));
 
-        validator = new FieldValidator(getErrorSource(), contextClass, fieldName, isStatic);
+        validator = new FieldValidator(getErrorSource(), contextClass, fieldName, isStatic, true);
         if (isStatic) {
             String className = getLowerCase(result.regexes.getFirst());
             clazz = ClassManager.getClass(className);

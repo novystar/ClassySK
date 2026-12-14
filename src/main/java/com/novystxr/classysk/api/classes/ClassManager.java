@@ -1,7 +1,6 @@
 package com.novystxr.classysk.api.classes;
 
 import com.novystxr.classysk.Classysk;
-import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.assignability.AssignabilityBridge;
 import com.novystxr.classysk.api.fields.SkriptField;
 import com.novystxr.classysk.api.util.ReflectUtils;
@@ -22,20 +21,21 @@ public class ClassManager {
         return instance;
     }
 
-    public static void revalidateFields(SkriptClass skriptClass) {
-        // static fields
-        for (String fieldName : skriptClass.activeFieldNames()) {
-            SkriptField field = skriptClass.getField(fieldName);
-            // if field no longer exists or constant, remove it
-            if (field == null || !field.isStatic() || field.hasModifier(Modifier.CONST)) {
-                skriptClass.removeField(fieldName);
-                continue;
+    public static void revalidateStaticFields(ClassIdentity clazz) {
+        for (String fieldName : clazz.activeFieldNames()) {
+            SkriptField field = clazz.getField(fieldName);
+            // if field no longer exists remove it
+            if (field == null || !field.isStatic()) {
+                clazz.removeField(fieldName);
+            } else { // otherwise convert to the new type without preserving stale values
+                clazz.convertFieldInPlace(fieldName, field.type, false);
             }
-            skriptClass.convertFieldInPlace(fieldName, field.type, false);
         }
-        skriptClass.setDefaults();
+        clazz.setDefaults();
+    }
 
-        // attempt to convert non-static fields to the new class
+    public static void revalidateInstanceFields(SkriptClass skriptClass) {
+        // attempt to convert fields to the new class
         for (ClassInstance instance : skriptClass.instances()) {
             for (String fieldName : instance.activeFieldNames()) {
                 SkriptField field = skriptClass.getField(fieldName);

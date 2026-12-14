@@ -91,9 +91,11 @@ public abstract class ClassIdentity implements MethodHolder, FieldHolder, Modifi
     @Override
     public void setDefaults() {
         for (SkriptField field : fields.values()) {
-            if (!field.isStatic()) continue;
-            if (fieldExists(field.name)) continue;
-
+            if (!field.isStatic()) {
+                continue;
+            } else if (!field.hasModifier(Modifier.CONST) && fieldExists(field.name)) {
+                continue;
+            }
             resetField(field.name);
         }
     }

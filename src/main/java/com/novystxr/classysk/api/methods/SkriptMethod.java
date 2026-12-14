@@ -129,6 +129,11 @@ public class SkriptMethod implements AccessModifiable {
     @Override
     public Class<?> type() { return type; }
 
+    @Override
+    public String toString() {
+        return identifier.toString();
+    }
+
     public static SecMethod getMethodSection(ParserInstance parser) {
         if (parser.getCurrentStructure() instanceof  SectionSkriptEvent sectionSkriptEvent) {
             if (sectionSkriptEvent.getSection() instanceof SecMethod secMethod) {
@@ -140,7 +145,7 @@ public class SkriptMethod implements AccessModifiable {
 
     public static SkriptMethod getContextMethod(ParserInstance parser) {
         SecMethod secMethod = getMethodSection(parser);
-        return secMethod == null ? null : secMethod.result;
+        return secMethod == null ? null : secMethod.method;
     }
 
     public static ClassIdentity getContextClass(ParserInstance parser) {

@@ -25,6 +25,8 @@ import org.skriptlang.skript.registration.SyntaxRegistry;
 
 import java.util.*;
 
+import static ch.njol.util.coll.CollectionUtils.array;
+
 @Name("Method")
 @Keywords("function")
 @Description({
@@ -68,7 +70,7 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
         .build();
 
     public static SyntaxInfo<SecMethod> INTERFACE_INFO = SyntaxInfo.builder(SecMethod.class)
-        .addPattern("[public] [:default|abstract] <"+ Classysk.NAME_PATTERN +">\\([<.+>]\\) [(\\:\\:|returns|->) %-*classinfo%]")
+        .addPattern("[public] [:default|:static|abstract] <"+ Classysk.NAME_PATTERN +">\\([<.+>]\\) [(\\:\\:|returns|->) %-*classinfo%]")
         .supplier(SecMethod::new)
         .build();
 
@@ -78,7 +80,7 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
         .build();
 
     private SectionNode sectionNode;
-    public SkriptMethod result;
+    public SkriptMethod method;
 
     public ClassIdentity contextClass;
 
@@ -126,14 +128,14 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
             args = new MethodArgument[0];
         }
 
-        this.result = new SkriptMethod(methodName, args, modifiers, returnType, returnPlural);
+        this.method = new SkriptMethod(methodName, args, modifiers, returnType, returnPlural);
         this.sectionNode = sectionNode;
         return true;
     }
 
     public boolean parseDefaults() {
         SkriptLogger.setNode(getNode());
-        for (MethodArgument arg : result.arguments) {
+        for (MethodArgument arg : method.arguments) {
             DefaultValue<?> defaultValue = arg.defaultValue();
             if (defaultValue != null && !defaultValue.parse()) {
                 return false;
@@ -142,18 +144,18 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
         return true;
     }
 
-    public boolean register(ClassIdentity contextClass) {
-        if (result.origin == null) result.origin = contextClass.getName();
+    public SkriptMethod forClass(ClassIdentity contextClass) {
         this.contextClass = contextClass;
-        return contextClass.registerMethod(result);
+        if (method.origin == null) method.origin = contextClass.getName();
+        return method;
     }
 
-    @SuppressWarnings("unchecked")
     public void loadTrigger() {
-        if (sectionNode == null) return;
-
-        result.trigger = result.type() == null ? loadCode(sectionNode, "method body", MethodEvent.class)
-            : loadReturnableSectionCode(sectionNode, "method body", new Class[]{MethodEvent.class});
+        if (sectionNode != null) {
+            method.trigger = method.type() == null
+                ? loadCode(sectionNode, "method body", MethodEvent.class)
+                : loadReturnableSectionCode(sectionNode, "method body", array(MethodEvent.class));
+        }
     }
 
     @Override
@@ -173,12 +175,12 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
 
     @Override
     public boolean isSingleReturnValue() {
-        return !result.isPlural;
+        return !method.isPlural;
     }
 
     @Override
     public @Nullable Class<?> returnValueType() {
-        return result.type();
+        return method.type();
         }
 
     @Override

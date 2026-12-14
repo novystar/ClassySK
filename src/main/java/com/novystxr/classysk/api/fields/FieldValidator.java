@@ -14,21 +14,23 @@ public class FieldValidator extends Validator<SkriptField> {
 
     private final String fieldName;
     private final boolean isStatic;
+    private final boolean isCall;
 
-    public FieldValidator(ErrorSource errorSource, ClassIdentity contextClass, String fieldName, boolean isStatic) {
+    public FieldValidator(ErrorSource errorSource, ClassIdentity contextClass, String fieldName, boolean isStatic, boolean isCall) {
         super(errorSource, contextClass);
         this.fieldName = fieldName;
         this.isStatic = isStatic;
+        this.isCall = isCall;
     }
 
     @Override
-    protected boolean validate(SkriptField field, ClassIdentity contextClass) {
+    public boolean validate(SkriptField field, ClassIdentity contextClass) {
         ClassIdentity origin = field.getOrigin();
         if (field.hasModifier(PRIVATE) && contextClass != origin) {
             Skript.error("Private fields can only be accessed from within their own class");
             return false;
         }
-        if (field.hasModifier(PROTECTED) && (contextClass == null || !contextClass.inherits(origin))) {
+        if (isCall && field.hasModifier(PROTECTED) && (contextClass == null || !contextClass.inherits(origin))) {
             Skript.error("Protected fields can only be accessed from inheritors");
             return false;
         }

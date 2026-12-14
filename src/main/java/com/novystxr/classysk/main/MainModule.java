@@ -15,15 +15,21 @@ public class MainModule implements AddonModule {
         Types.register(addon);
 
         register(addon,
-            StructClass::register,
-            SecExprNewInstance::register,
-            ExprFieldAccess::register,
-            ExprSelf::register,
-            EffMethodCall::register,
-            ExprMethodCall::register,
             CondInstanceOf::register,
+
+            EffMethodCall::register,
+
+            ExprClass::register,
+            ExprFieldAccess::register,
+            ExprMethodCall::register,
+            ExprSelf::register,
+
             PropExprClass::register,
-            ExprClass::register
+
+            SecExprNewInstance::register,
+
+            StructClass::register,
+            StructInterface::register
         );
 
         if (Classysk.TYPES_ALLOWED)

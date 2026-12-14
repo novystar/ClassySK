@@ -11,7 +11,7 @@ public class SkriptField implements AccessModifiable {
 
     public final String name;
     public final Class<?> type;
-    public final Modifier[] modifiers;
+    public Modifier[] modifiers;
     public final boolean isPlural;
     public final DefaultValue<?> defaultValue;
     public String origin;

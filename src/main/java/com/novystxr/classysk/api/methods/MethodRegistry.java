@@ -1,8 +1,10 @@
 package com.novystxr.classysk.api.methods;
 
+import ch.njol.skript.registrations.Classes;
 import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.methods.MethodParser.ParsedMethodReference;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -24,6 +26,19 @@ public class MethodRegistry {
         @Override
         public int hashCode() {
             return Objects.hash(name, isStatic, Arrays.hashCode(argTypes));
+        }
+
+        @Override
+        public @NonNull String toString() {
+            StringBuilder builder = new StringBuilder();
+            if (isStatic) builder.append("static ");
+
+            builder.append("name(");
+            for (int i = 0; i < argTypes.length; i++) {
+                builder.append(Classes.getSuperClassInfo(argTypes[i]));
+                if (i != argTypes.length-1) builder.append(", ");
+            }
+            return builder.append(")").toString();
         }
     }
 

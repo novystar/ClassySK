@@ -8,7 +8,6 @@ import ch.njol.skript.doc.Name;
 import ch.njol.skript.doc.Since;
 import ch.njol.skript.lang.*;
 import ch.njol.skript.lang.SkriptParser.ParseResult;
-import ch.njol.skript.log.SkriptLogger;
 import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.classes.ClassManager;
@@ -16,18 +15,15 @@ import com.novystxr.classysk.api.classes.SkriptClass;
 import com.novystxr.classysk.api.methods.SkriptMethod;
 import com.novystxr.classysk.api.util.ParserUtils;
 import com.novystxr.classysk.api.util.StringUtils;
+import com.novystxr.classysk.main.elements.StructClassIdentity;
 import com.novystxr.classysk.main.elements.fields.EffField;
 import com.novystxr.classysk.main.elements.methods.SecMethod;
 import org.bukkit.event.Event;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnknownNullability;
 import org.skriptlang.skript.lang.entry.EntryContainer;
-import org.skriptlang.skript.lang.structure.Structure;
 import org.skriptlang.skript.registration.DefaultSyntaxInfos.Structure.NodeType;
 import org.skriptlang.skript.registration.SyntaxInfo;
 import org.skriptlang.skript.registration.SyntaxRegistry;
-
-import java.util.*;
 
 import static com.novystxr.classysk.Classysk.CLASSNAME_PATTERN;
 
@@ -52,31 +48,24 @@ import static com.novystxr.classysk.Classysk.CLASSNAME_PATTERN;
     \t\treturn 1 + floor(self::xp / PlayerStats::levelXP)
     """)
 @Since("1.0.0")
-public class StructClass extends Structure {
+public class StructClass extends StructClassIdentity<SkriptClass> {
 
     public static void register(SyntaxRegistry registry) {
         registry.register(
             SyntaxRegistry.STRUCTURE,
             SyntaxInfo.Structure.builder(StructClass.class)
                 .addPattern("[:final|:abstract] class <"+ CLASSNAME_PATTERN +"> [extends:(extends|\\:) <" + CLASSNAME_PATTERN + ">]")
-                .nodeType(NodeType.BOTH)
+                .nodeType(NodeType.SECTION)
                 .supplier(StructClass::new)
                 .build()
         );
     }
 
-    private final List<SecMethod> methodSyntaxes = new ArrayList<>();
-    private final List<EffField> fieldSyntaxes = new ArrayList<>();
-
-    private SkriptClass newClass;
-
-    private String name;
+    private SkriptClass product;
     private String extend;
-    private Node node;
 
     @Override
     public boolean init(Literal<?>[] args, int pattern, ParseResult result, @UnknownNullability EntryContainer entryContainer) {
-        if (entryContainer == null) return false;
         name = StringUtils.getLowerCase(result.regexes.getFirst());
         extend = result.hasTag("extends") ? StringUtils.getLowerCase(result.regexes.get(1)) : null;
 
@@ -84,44 +73,40 @@ public class StructClass extends Structure {
             Skript.error("A class named '%s' already exists", name);
             return false;
         }
-        newClass = new SkriptClass(name, Modifier.collect(result.tags), extend);
+        product = new SkriptClass(name, Modifier.collect(result.tags), extend);
 
         for (Node node : entryContainer.getUnhandledNodes()) {
             var element = ParserUtils.parseNodeAsInfos(node, "Could not recognize entry: "+node.getKey(), EffField.INFO, SecMethod.INFO);
+            if (element == null) return false;
 
             if (element instanceof EffField fieldSyntax) {
                 String fieldName = fieldSyntax.name;
-                if (newClass.registerField(fieldSyntax.withOrigin(name))) {
+                if (product.registerField(fieldSyntax.withOrigin(name))) {
                     fieldSyntaxes.add(fieldSyntax);
                 } else {
                     Skript.error("Field named '%s' already exists in this class", fieldName);
                     return false;
                 }
             } else if (element instanceof SecMethod methodSyntax) {
-                if (methodSyntax.result.hasModifier(Modifier.ABSTRACT) && !newClass.hasModifier(Modifier.ABSTRACT)) {
+                SkriptMethod method = methodSyntax.forClass(product);
+                if (method.hasModifier(Modifier.ABSTRACT) && !product.hasModifier(Modifier.ABSTRACT)) {
                     Skript.error("Abstract methods can't be used here");
                     return false;
-                }
-                if (methodSyntax.result.hasModifier(Modifier.OVERRIDE) && extend == null) {
+                } else if (method.hasModifier(Modifier.OVERRIDE) && extend == null) {
                     Skript.error("This class does not extend any other");
                     return false;
-                }
-                if (methodSyntax.register(newClass)) {
+                } else if (product.registerMethod(method)) {
                     methodSyntaxes.add(methodSyntax);
                 } else {
-                    Skript.error("Method with that signature already exists in this class");
+                    Skript.error("Method '%s' already exists in this class", method);
                     return false;
                 }
-            } else {
-                return false;
             }
         }
-        ClassManager.registerClass(newClass);
-
-        if (cyclic()) {
+        ClassManager.registerClass(product);
+        if (checkCyclic()) {
             Skript.error("Cyclic inheritance is not allowed. (feeding back into itself)");
-            unregisterClass();
-            return false;
+            return unregister();
         }
         this.node = getParser().getNode();
         return true;
@@ -129,117 +114,41 @@ public class StructClass extends Structure {
 
     @Override
     public boolean preLoad() {
-        if (!parseDefaults()) {
-            unregisterClass();
-            return false;
-        }
-        ClassIdentity target = newClass.getExtends();
+        if (!parseDefaults()) return unregister();
+        fieldSyntaxes.clear();
+
+        ClassIdentity target = product.getExtends();
         if (target != null) {
             if (target.hasModifier(Modifier.FINAL)) {
                 Skript.error("Can't extend a class that is final");
-                unregisterClass();
-                return false;
+                return unregister();
             }
-            if (target == newClass) {
+            if (target == product) {
                 Skript.error("A class cannot extend itself");
-                unregisterClass();
-                return false;
+                return unregister();
             }
             if (!validateOverrides(target)) {
-                unregisterClass();
-                return false;
+                return unregister();
             }
         } else if (extend != null) {
             Skript.error("Class named '%s' does not exist", StringUtils.titleCase(extend));
-            unregisterClass();
-            return false;
+            return unregister();
         }
-        fieldSyntaxes.clear();
-        ClassManager.createWrapperConverters(newClass);
-        ClassManager.revalidateFields(newClass);
+        ClassManager.createWrapperConverters(product);
+        ClassManager.revalidateStaticFields(product);
+        ClassManager.revalidateInstanceFields(product);
         return true;
     }
 
     @Override
     public boolean load() {
-        for (SecMethod method : methodSyntaxes) {
-            method.loadTrigger();
-        }
+        methodSyntaxes.forEach(SecMethod::loadTrigger);
         methodSyntaxes.clear();
         return true;
     }
 
     @Override
-    public void unload() {
-        unregisterClass();
-    }
-
-    private void unregisterClass() {
-        ClassManager.unregisterClass(name);
-    }
-
-    private boolean cyclic() {
-        Set<ClassIdentity> matches = new HashSet<>();
-        return newClass.inheritanceStream()
-            .anyMatch(target -> !matches.add(target));
-    }
-
-    private boolean parseDefaults() {
-        for (EffField field : fieldSyntaxes) {
-            if (!field.parseDefault())
-                return false;
-        }
-        for (SecMethod method : methodSyntaxes) {
-            if (!method.parseDefaults())
-                return false;
-        }
-        SkriptLogger.setNode(node);
-        return true;
-    }
-
-    private boolean validateOverrides(@NotNull ClassIdentity target) {
-        for (EffField field : fieldSyntaxes) {
-            SkriptLogger.setNode(field.getNode());
-
-            if (target.fieldExists(field.name)) {
-                Skript.error("Field names must be unique to any super classes.");
-                return false;
-            }
-        }
-        List<SkriptMethod> abstractMethods = target.methodRegistry().getAbstract();
-        for (SecMethod methodSyntax : methodSyntaxes) {
-            SkriptLogger.setNode(methodSyntax.getNode());
-
-            SkriptMethod method = methodSyntax.result;
-            SkriptMethod overridden = target.getExactMethod(method.identifier);
-
-            if (overridden == null) {
-                if (method.hasModifier(Modifier.OVERRIDE)) {
-                    Skript.error("This method does not override any from it's extending class");
-                    return false;
-                }
-                continue;
-            }
-            abstractMethods.remove(overridden);
-
-            if (!method.validateOverride(overridden)) {
-                return false;
-            }
-        }
-        SkriptLogger.setNode(node);
-        if (!abstractMethods.isEmpty()) {
-            Skript.error("%s abstract method(s) from the super class were not implemented.", abstractMethods.size());
-            return false;
-        }
-        return true;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    @Override
     public String toString(Event event, boolean debug) {
-        return "Class "+name;
+        return "class "+name;
     }
 }

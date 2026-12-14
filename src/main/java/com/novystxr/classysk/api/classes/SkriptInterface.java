@@ -1,0 +1,29 @@
+package com.novystxr.classysk.api.classes;
+
+import com.novystxr.classysk.api.Modifier;
+import com.novystxr.classysk.api.fields.SkriptField;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.stream.Stream;
+
+public class SkriptInterface extends ClassIdentity {
+
+    public SkriptInterface(String name) {
+        super(name, Modifier.none());
+    }
+
+    @Override
+    public Stream<? extends ClassIdentity> implementsStream() {
+        return Stream.empty();
+    }
+
+    @Override
+    public SkriptClass getExtends() {
+        return null;
+    }
+
+    @Override
+    public @Nullable SkriptField getField(String fieldName) {
+        return fields.get(fieldName);
+    }
+}
