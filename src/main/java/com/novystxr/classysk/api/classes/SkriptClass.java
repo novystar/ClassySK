@@ -47,8 +47,7 @@ public class SkriptClass extends ClassIdentity {
 
     @Override
     public SkriptField getField(String key) {
-        SkriptField firstField = fields.get(key);
-        return (firstField != null) ? firstField : inheritanceStream().skip(1)
+        return fields.containsKey(key) ? fields.get(key) : inheritanceStream().skip(1)
             .map(target -> target.fields.get(key))
             .filter(Objects::nonNull)
             .filter(field -> !field.isStatic())
@@ -71,9 +70,8 @@ public class SkriptClass extends ClassIdentity {
         } else {
             List<SkriptMethod> result = new ArrayList<>(); Set<MethodIdentifier> seen = new HashSet<>();
             inheritanceStream().forEach(target -> {
-                for (SkriptMethod method : target.methodRegistry.getOverloadCandidates(reference)) {
+                for (SkriptMethod method : target.methodRegistry.getOverloadCandidates(reference))
                     if (seen.add(method.identifier)) result.add(method);
-                }
             });
             return result.toArray(SkriptMethod[]::new);
         }
