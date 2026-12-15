@@ -147,14 +147,17 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
         method.addModifiers(target.accessType(), Modifier.OVERRIDE);
 
         if (target.accessType() != method.accessType()) {
-            Skript.error("Access type cannot be changed on an anonymous override.");
+            Skript.error("Access type cannot be changed in an anonymous override.");
             return false;
-        } else if (!method.validateOverride(target)) {
+        }
+        if (!method.validateOverride(target)) {
             return false;
-        } else if (!anonymousClass.registerMethod(method)) {
+        }
+        if (!anonymousClass.registerMethod(method)) {
             Skript.error("That method has already been implemented here");
             return false;
         }
+        secMethod.method = method;
         methods.add(secMethod);
         return true;
     }
