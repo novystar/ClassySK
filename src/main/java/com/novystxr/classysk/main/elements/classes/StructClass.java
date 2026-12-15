@@ -66,8 +66,6 @@ public class StructClass extends StructClassIdentity<SkriptClass> {
         );
     }
 
-    private SkriptClass product;
-
     private String extend;
     private String[] implement;
 
