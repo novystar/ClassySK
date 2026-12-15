@@ -45,24 +45,22 @@ public class StructInterface extends StructClassIdentity<SkriptInterface> {
                 SkriptField field = fieldSyntax.withOrigin(name);
                 field.addModifiers(Modifier.PUBLIC, Modifier.STATIC);
 
-                if (product.registerField(field)) {
-                    fieldSyntaxes.add(fieldSyntax);
-                } else {
+                if (!product.registerField(field)) {
                     Skript.error("Field named '%s' already exists in this interface", fieldSyntax.name);
                     return false;
                 }
+                fieldSyntaxes.add(fieldSyntax);
             } else if (element instanceof SecMethod methodSyntax) {
                 SkriptMethod method = methodSyntax.method;
 
                 method.addModifiers(Modifier.PUBLIC);
                 if (method.modifiers[1] == null) method.addModifiers(Modifier.ABSTRACT);
 
-                if (product.registerMethod(method)) {
-                    methodSyntaxes.add(methodSyntax);
-                } else {
+                if (!product.registerMethod(method)) {
                     Skript.error("Method '%s' already exists in this class", method);
                     return false;
                 }
+                methodSyntaxes.add(methodSyntax);
             }
         }
         ClassManager.registerClass(product);

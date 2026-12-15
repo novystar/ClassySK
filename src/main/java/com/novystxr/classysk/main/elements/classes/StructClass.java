@@ -87,26 +87,29 @@ public class StructClass extends StructClassIdentity<SkriptClass> {
 
             if (element instanceof EffField fieldSyntax) {
                 String fieldName = fieldSyntax.name;
-                if (product.registerField(fieldSyntax.withOrigin(name))) {
-                    fieldSyntaxes.add(fieldSyntax);
-                } else {
+
+                if (!product.registerField(fieldSyntax.withOrigin(name))) {
                     Skript.error("Field named '%s' already exists in this class", fieldName);
                     return false;
                 }
+                fieldSyntaxes.add(fieldSyntax);
+
             } else if (element instanceof SecMethod methodSyntax) {
+
                 SkriptMethod method = methodSyntax.forClass(product);
                 if (method.hasModifier(Modifier.ABSTRACT) && !product.hasModifier(Modifier.ABSTRACT)) {
                     Skript.error("Abstract methods can't be used here");
                     return false;
-                } else if (method.hasModifier(Modifier.OVERRIDE) && extend == null) {
+                }
+                if (method.hasModifier(Modifier.OVERRIDE) && extend == null) {
                     Skript.error("This class does not extend any other");
                     return false;
-                } else if (product.registerMethod(method)) {
-                    methodSyntaxes.add(methodSyntax);
-                } else {
+                }
+                if (!product.registerMethod(method)) {
                     Skript.error("Method '%s' already exists in this class", method);
                     return false;
                 }
+                methodSyntaxes.add(methodSyntax);
             }
         }
         ClassManager.registerClass(product);
