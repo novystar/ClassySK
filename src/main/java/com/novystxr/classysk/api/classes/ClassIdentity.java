@@ -11,6 +11,7 @@ import com.novystxr.classysk.api.fields.SkriptField;
 import com.novystxr.classysk.api.methods.MethodHolder;
 import com.novystxr.classysk.api.methods.MethodRegistry;
 import com.novystxr.classysk.api.util.StringUtils;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -29,7 +30,7 @@ public abstract class ClassIdentity implements MethodHolder, FieldHolder, Modifi
         this.modifiers = modifiers;
     }
 
-    public abstract Stream<? extends ClassIdentity> implementsStream();
+    public abstract Stream<@NotNull SkriptInterface> implementsStream();
 
     public abstract SkriptClass getExtends();
 
@@ -42,8 +43,8 @@ public abstract class ClassIdentity implements MethodHolder, FieldHolder, Modifi
         return Stream.iterate(this, Objects::nonNull, ClassIdentity::getExtends);
     }
 
-    public ClassIdentity[] getImplements() {
-        return implementsStream().toArray(ClassIdentity[]::new);
+    public SkriptInterface[] getImplements() {
+        return implementsStream().toArray(SkriptInterface[]::new);
     }
 
     public boolean inherits(@Nullable ClassIdentity otherClass) {

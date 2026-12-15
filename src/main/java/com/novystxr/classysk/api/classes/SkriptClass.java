@@ -6,6 +6,7 @@ import com.novystxr.classysk.api.methods.MethodParser.ParsedMethodReference;
 import com.novystxr.classysk.api.methods.MethodRegistry.MethodIdentifier;
 import com.novystxr.classysk.api.methods.SkriptMethod;
 import org.bukkit.event.Event;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 import java.util.stream.Stream;
@@ -36,8 +37,10 @@ public class SkriptClass extends ClassIdentity {
     }
 
     @Override
-    public Stream<? extends ClassIdentity> implementsStream() {
-        return Arrays.stream(implement).map(ClassManager::getClass);
+    public Stream<@NotNull SkriptInterface> implementsStream() {
+        return Arrays.stream(implement)
+            .map(name -> ClassManager.getClass(name, SkriptInterface.class))
+            .filter(Objects::nonNull);
     }
 
     public Set<ClassInstance> instances() {

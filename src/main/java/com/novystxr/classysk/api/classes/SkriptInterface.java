@@ -2,6 +2,7 @@ package com.novystxr.classysk.api.classes;
 
 import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.fields.SkriptField;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.stream.Stream;
@@ -13,7 +14,7 @@ public class SkriptInterface extends ClassIdentity {
     }
 
     @Override
-    public Stream<? extends ClassIdentity> implementsStream() {
+    public Stream<@NotNull SkriptInterface> implementsStream() {
         return Stream.empty();
     }
 
