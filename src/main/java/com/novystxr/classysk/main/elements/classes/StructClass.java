@@ -73,7 +73,7 @@ public class StructClass extends StructClassIdentity<SkriptClass> {
     public boolean init(Literal<?>[] args, int pattern, ParseResult result, @UnknownNullability EntryContainer entryContainer) {
         name = getLowerCase(result.regexes.getFirst());
         extend = result.hasTag("ext") ? getLowerCase(result.regexes.get(1)) : null;
-        implement = result.hasTag("impl") ? getLowerCase(result.regexes.getLast()).split(",\\s*") : null;
+        implement = result.hasTag("impl") ? getLowerCase(result.regexes.getLast()).split(",\\s*") : new String[0];
 
         if (ClassManager.classExists(name)) {
             Skript.error("A class named '%s' already exists", name);
@@ -143,24 +143,22 @@ public class StructClass extends StructClassIdentity<SkriptClass> {
             target.methodRegistry().copyAll(unifiedRegistry);
         }
 
-        if (implement != null) {
-            Set<String> interfaces = new HashSet<>();
-            for (String impl : implement) {
-                SkriptInterface target = ClassManager.getClass(impl, SkriptInterface.class);
-                if (target == null) {
-                    Skript.error("Interface named '%s' does not exist", titleCase(impl));
-                    return unregister();
-                }
-                if (!interfaces.add(impl)) {
-                    Skript.error("'implements' may not contain duplicate elements");
-                    return unregister();
-                }
-                SkriptMethod duplicate = target.methodRegistry().copyAll(unifiedRegistry);
-                if (duplicate != null) {
-                    Skript.error("Method '%s' on %s conflicted with %s",
-                        duplicate.identifier, target.getEffectiveName(), duplicate.contextClass.getEffectiveName());
+        Set<String> interfaces = new HashSet<>();
+        for (String impl : implement) {
+            SkriptInterface target = ClassManager.getClass(impl, SkriptInterface.class);
+            if (target == null) {
+                Skript.error("Interface named '%s' does not exist", titleCase(impl));
+                return unregister();
+            }
+            if (!interfaces.add(impl)) {
+                Skript.error("'implements' may not contain duplicate elements");
+                return unregister();
+            }
+            SkriptMethod duplicate = target.methodRegistry().copyAll(unifiedRegistry);
+            if (duplicate != null) {
+                Skript.error("Method '%s' on %s conflicted with %s",
+                    duplicate.identifier, target.getEffectiveName(), duplicate.contextClass.getEffectiveName());
 
-                }
             }
         }
         if (!validateOverrides(unifiedRegistry))
