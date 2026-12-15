@@ -35,7 +35,6 @@ public class SkriptMethod implements AccessModifiable {
 
     public Trigger trigger;
     public String origin;
-    public ClassIdentity contextClass;
 
     public final int minArgCount;
     public final int maxArgCount;

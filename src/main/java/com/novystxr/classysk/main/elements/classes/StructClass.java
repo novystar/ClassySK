@@ -13,7 +13,6 @@ import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.classes.ClassManager;
 import com.novystxr.classysk.api.classes.SkriptClass;
 import com.novystxr.classysk.api.classes.SkriptInterface;
-import com.novystxr.classysk.api.methods.MethodRegistry;
 import com.novystxr.classysk.api.methods.SkriptMethod;
 import com.novystxr.classysk.api.util.ParserUtils;
 import com.novystxr.classysk.api.util.StringUtils;
@@ -130,7 +129,6 @@ public class StructClass extends StructClassIdentity {
     public boolean preLoad() {
         if (!parseDefaults()) return unregister();
 
-        MethodRegistry unifiedRegistry = new MethodRegistry();
         if (extend != null) {
             SkriptClass target = ClassManager.getClass(extend, SkriptClass.class);
             if (target == null) {
@@ -138,7 +136,7 @@ public class StructClass extends StructClassIdentity {
                 return unregister();
             }
             if (target.hasModifier(Modifier.FINAL)) {
-                Skript.error("Can't extend a class that is final");
+                Skript.error("Class '%s' is final so it can't be extended", titleCase(extend));
                 return unregister();
             }
             if (target == product) {
@@ -148,7 +146,6 @@ public class StructClass extends StructClassIdentity {
             if (!checkFieldDuplicates(target)) {
                 return unregister();
             }
-            target.methodRegistry().copyAll(unifiedRegistry);
         }
 
         Set<String> interfaces = new HashSet<>();
@@ -162,11 +159,13 @@ public class StructClass extends StructClassIdentity {
                 Skript.error("'implements' may not contain duplicate elements");
                 return unregister();
             }
-            SkriptMethod duplicate = target.methodRegistry().copyAll(unifiedRegistry);
-            if (duplicate != null) {
-                Skript.error("Method '%s' on %s conflicted with %s",
-                    duplicate.identifier, target.getEffectiveName(), duplicate.contextClass.getEffectiveName());
 
+            for (SkriptMethod method : target.methodRegistry().getMethods()) {
+                SkriptMethod duplicate = product.getExactMethod(method.identifier);
+                if (duplicate != null && duplicate != method) {
+                    Skript.error("Method '%s' conflicted with '%s'", method, titleCase(duplicate.origin));
+                    return unregister();
+                }
             }
         }
         if (!validateOverrides())

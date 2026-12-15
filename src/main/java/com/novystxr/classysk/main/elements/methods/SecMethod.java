@@ -147,7 +147,6 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
 
     public SkriptMethod forClass(ClassIdentity contextClass) {
         this.contextClass = contextClass;
-        method.contextClass = contextClass;
         if (method.origin == null) method.origin = contextClass.getName();
         return method;
     }
