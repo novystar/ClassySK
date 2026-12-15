@@ -150,7 +150,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
             return false;
         } else if (!method.validateOverride(target)) {
             return false;
-        } else if (anonymousClass.registerMethod(method)) {
+        } else if (!anonymousClass.registerMethod(method)) {
             Skript.error("That method has already been implemented here");
             return false;
         }
