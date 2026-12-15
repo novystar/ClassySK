@@ -8,6 +8,7 @@ import ch.njol.skript.doc.Name;
 import ch.njol.skript.doc.Since;
 import ch.njol.skript.lang.Literal;
 import ch.njol.skript.lang.SkriptParser.ParseResult;
+import ch.njol.skript.log.SkriptLogger;
 import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.classes.ClassManager;
 import com.novystxr.classysk.api.classes.SkriptClass;
@@ -15,6 +16,7 @@ import com.novystxr.classysk.api.classes.SkriptInterface;
 import com.novystxr.classysk.api.methods.MethodRegistry;
 import com.novystxr.classysk.api.methods.SkriptMethod;
 import com.novystxr.classysk.api.util.ParserUtils;
+import com.novystxr.classysk.api.util.StringUtils;
 import com.novystxr.classysk.main.elements.StructClassIdentity;
 import com.novystxr.classysk.main.elements.fields.EffField;
 import com.novystxr.classysk.main.elements.methods.SecMethod;
@@ -25,6 +27,7 @@ import org.skriptlang.skript.registration.DefaultSyntaxInfos.Structure.NodeType;
 import org.skriptlang.skript.registration.SyntaxInfo;
 import org.skriptlang.skript.registration.SyntaxRegistry;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -54,7 +57,7 @@ import static com.novystxr.classysk.api.util.StringUtils.titleCase;
     \t\treturn 1 + floor(self::xp / PlayerStats::levelXP)
     """)
 @Since("1.0.0")
-public class StructClass extends StructClassIdentity<SkriptClass> {
+public class StructClass extends StructClassIdentity {
     public static void register(SyntaxRegistry registry) {
         registry.register(
             SyntaxRegistry.STRUCTURE,
@@ -65,6 +68,8 @@ public class StructClass extends StructClassIdentity<SkriptClass> {
                 .build()
         );
     }
+
+    private SkriptClass product;
 
     private String extend;
     private String[] implement;
@@ -113,7 +118,7 @@ public class StructClass extends StructClassIdentity<SkriptClass> {
             }
         }
         ClassManager.registerClass(product);
-        if (checkCyclic()) {
+        if (checkCyclic(product)) {
             Skript.error("Cyclic inheritance is not allowed. (feeding back into itself)");
             return unregister();
         }
@@ -164,7 +169,7 @@ public class StructClass extends StructClassIdentity<SkriptClass> {
 
             }
         }
-        if (!validateOverrides(unifiedRegistry))
+        if (!validateOverrides())
             return unregister();
 
         fieldSyntaxes.clear();
@@ -178,6 +183,35 @@ public class StructClass extends StructClassIdentity<SkriptClass> {
     public boolean load() {
         methodSyntaxes.forEach(SecMethod::loadTrigger);
         methodSyntaxes.clear();
+        return true;
+    }
+
+    protected boolean validateOverrides() {
+        Collection<SkriptMethod> toImplement = product.getMethodsToImplement();
+        for (SecMethod methodSyntax : methodSyntaxes) {
+            SkriptLogger.setNode(methodSyntax.getNode());
+
+            SkriptMethod method = methodSyntax.method;
+            SkriptMethod overridden = product.getExactMethod(method.identifier, 1);
+
+            if (overridden == null) {
+                if (method.hasModifier(Modifier.OVERRIDE)) {
+                    Skript.error("%s does not override a method from an interface or super class", method);
+                    return false;
+                }
+                continue;
+            }
+            toImplement.remove(overridden);
+
+            if (!method.validateOverride(overridden)) {
+                return false;
+            }
+        }
+        SkriptLogger.setNode(node);
+        if (!toImplement.isEmpty()) {
+            Skript.error("%s abstract method(s) were not implemented: %s", toImplement.size(), StringUtils.formatList(toImplement));
+            return false;
+        }
         return true;
     }
 

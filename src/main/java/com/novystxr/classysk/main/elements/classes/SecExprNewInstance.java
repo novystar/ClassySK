@@ -26,10 +26,7 @@ import org.skriptlang.skript.registration.DefaultSyntaxInfos;
 import org.skriptlang.skript.registration.SyntaxInfo;
 import org.skriptlang.skript.registration.SyntaxRegistry;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.Map.Entry;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
@@ -66,7 +63,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
     private final Map<String, Expression<?>> fields = new HashMap<>();
 
     private AnonymousClass anonymousClass;
-    private List<SkriptMethod> abstractMethods;
+    private Collection<SkriptMethod> toImplement;
     private final List<SecMethod> methods = new ArrayList<>();
 
     @Override
@@ -80,7 +77,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
             Skript.error("Class '%s' does not exist", StringUtils.titleCase(name));
             return false;
         }
-        abstractMethods = targetClass.methodRegistry().getAbstract();
+        toImplement = targetClass.getMethodsToImplement();
 
         if (sectionNode != null) {
             for (Node node : sectionNode) {
@@ -97,15 +94,15 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
                 }
             }
         }
+        if (!toImplement.isEmpty()) {
+            Skript.error("%s abstract method(s) were not implemented: %s", toImplement.size(), StringUtils.formatList(toImplement));
+            return false;
+        }
         if (anonymousClass != null) {
             targetClass = anonymousClass;
         }
         methods.forEach(SecMethod::loadTrigger);
         methods.clear();
-        if (!abstractMethods.isEmpty()) {
-            Skript.error("%s abstract method(s) need to be implemented to create an instance of '%s'", abstractMethods.size(), targetClass.getEffectiveName());
-            return false;
-        }
         return true;
     }
 
@@ -143,7 +140,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
             Skript.error("Anonymous methods must override an existing method");
             return false;
         }
-        abstractMethods.remove(target);
+        toImplement.remove(target);
         method.addModifiers(target.accessType(), Modifier.OVERRIDE);
 
         if (target.accessType() != method.accessType()) {

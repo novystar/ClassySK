@@ -23,7 +23,7 @@ import org.skriptlang.skript.registration.DefaultSyntaxInfos;
 import org.skriptlang.skript.registration.DefaultSyntaxInfos.Structure.NodeType;
 import org.skriptlang.skript.registration.SyntaxRegistry;
 
-public class StructInterface extends StructClassIdentity<SkriptInterface> {
+public class StructInterface extends StructClassIdentity {
 
     public static void register(SyntaxRegistry registry) {
         registry.register(SyntaxRegistry.STRUCTURE, DefaultSyntaxInfos.Structure.builder(StructInterface.class)
@@ -33,6 +33,8 @@ public class StructInterface extends StructClassIdentity<SkriptInterface> {
             .build()
         );
     }
+
+    private SkriptInterface product;
 
     @Override
     public boolean init(Literal<?>[] args, int pattern, ParseResult result, @UnknownNullability EntryContainer entryContainer) {
