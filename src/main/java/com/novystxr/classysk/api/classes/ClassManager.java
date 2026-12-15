@@ -94,6 +94,10 @@ public class ClassManager {
         return classes.containsKey(name);
     }
 
+    public static <T extends ClassIdentity> boolean classExists(String name, Class<T> clazz) {
+        return clazz.isInstance(getClass(name));
+    }
+
     public static Collection<ClassIdentity> getClasses() {
         return classes.values();
     }

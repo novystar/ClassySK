@@ -10,20 +10,21 @@ import ch.njol.skript.util.ClassInfoReference;
 import ch.njol.util.Kleenean;
 import com.novystxr.classysk.Classysk;
 import com.novystxr.classysk.api.Modifier;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.methods.MethodEvent;
 import com.novystxr.classysk.api.methods.MethodParser;
 import com.novystxr.classysk.api.methods.SkriptMethod;
 import com.novystxr.classysk.api.methods.SkriptMethod.MethodArgument;
-import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.util.DefaultValue;
-import com.novystxr.classysk.api.util.StringUtils;
 import com.novystxr.classysk.api.util.ExprUtils;
+import com.novystxr.classysk.api.util.StringUtils;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.Nullable;
 import org.skriptlang.skript.registration.SyntaxInfo;
 import org.skriptlang.skript.registration.SyntaxRegistry;
 
-import java.util.*;
+import java.util.List;
+import java.util.Locale;
 
 import static ch.njol.util.coll.CollectionUtils.array;
 
@@ -146,6 +147,7 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
 
     public SkriptMethod forClass(ClassIdentity contextClass) {
         this.contextClass = contextClass;
+        method.contextClass = contextClass;
         if (method.origin == null) method.origin = contextClass.getName();
         return method;
     }

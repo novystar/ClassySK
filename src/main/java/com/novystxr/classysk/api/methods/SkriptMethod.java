@@ -6,8 +6,8 @@ import ch.njol.skript.lang.parser.ParserInstance;
 import ch.njol.skript.variables.Variables;
 import com.novystxr.classysk.api.AccessModifiable;
 import com.novystxr.classysk.api.Modifier;
-import com.novystxr.classysk.api.classes.ClassManager;
 import com.novystxr.classysk.api.classes.ClassIdentity;
+import com.novystxr.classysk.api.classes.ClassManager;
 import com.novystxr.classysk.api.methods.MethodRegistry.MethodIdentifier;
 import com.novystxr.classysk.api.util.DefaultValue;
 import com.novystxr.classysk.main.elements.methods.SecMethod;
@@ -15,10 +15,9 @@ import org.bukkit.event.Event;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.Arrays;
 
 public class SkriptMethod implements AccessModifiable {
-
     public record MethodArgument(
         String name,
         Class<?> type,
@@ -35,6 +34,7 @@ public class SkriptMethod implements AccessModifiable {
 
     public Trigger trigger;
     public String origin;
+    public ClassIdentity contextClass;
 
     public final int minArgCount;
     public final int maxArgCount;

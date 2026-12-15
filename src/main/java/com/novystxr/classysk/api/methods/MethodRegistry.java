@@ -44,6 +44,14 @@ public class MethodRegistry {
 
     private final Map<String, Map<MethodIdentifier, SkriptMethod>> registry = new HashMap<>();
 
+    public @Nullable SkriptMethod copyAll(MethodRegistry toRegistry) {
+        return methodStream()
+            .filter(method -> !toRegistry.registerMethod(method))
+            .findFirst()
+            .map(method -> toRegistry.getExactMethod(method.identifier))
+            .orElse(null);
+    }
+
     public @Nullable SkriptMethod getExactMethod(MethodIdentifier identifier) {
         Map<MethodIdentifier, SkriptMethod> map = registry.get(identifier.name);
         return map == null ? null : map.get(identifier);

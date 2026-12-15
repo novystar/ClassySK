@@ -6,6 +6,7 @@ import ch.njol.skript.log.SkriptLogger;
 import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.classes.ClassManager;
+import com.novystxr.classysk.api.methods.MethodRegistry;
 import com.novystxr.classysk.api.methods.SkriptMethod;
 import com.novystxr.classysk.main.elements.fields.EffField;
 import com.novystxr.classysk.main.elements.methods.SecMethod;
@@ -46,7 +47,7 @@ public abstract class StructClassIdentity<T extends ClassIdentity> extends Struc
         return true;
     }
 
-    protected boolean validateOverrides(@NotNull ClassIdentity target) {
+    protected boolean checkFieldDuplicates(ClassIdentity target) {
         for (EffField field : fieldSyntaxes) {
             SkriptLogger.setNode(field.getNode());
 
@@ -55,12 +56,17 @@ public abstract class StructClassIdentity<T extends ClassIdentity> extends Struc
                 return false;
             }
         }
-        Collection<SkriptMethod> abstractMethods = target.getAbstractMethods();
+        SkriptLogger.setNode(node);
+        return true;
+    }
+
+    protected boolean validateOverrides(@NotNull MethodRegistry registry) {
+        Collection<SkriptMethod> abstractMethods = registry.getAbstract();
         for (SecMethod methodSyntax : methodSyntaxes) {
             SkriptLogger.setNode(methodSyntax.getNode());
 
             SkriptMethod method = methodSyntax.method;
-            SkriptMethod overridden = target.getExactMethod(method.identifier);
+            SkriptMethod overridden = registry.getExactMethod(method.identifier);
 
             if (overridden == null) {
                 if (method.hasModifier(Modifier.OVERRIDE)) {
@@ -77,7 +83,7 @@ public abstract class StructClassIdentity<T extends ClassIdentity> extends Struc
         }
         SkriptLogger.setNode(node);
         if (!abstractMethods.isEmpty()) {
-            Skript.error("%s abstract method(s) from the super class were not implemented.", abstractMethods.size());
+            Skript.error("%s abstract method(s) were not implemented.", abstractMethods.size());
             return false;
         }
         return true;
