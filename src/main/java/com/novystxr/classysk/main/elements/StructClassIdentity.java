@@ -6,12 +6,13 @@ import ch.njol.skript.log.SkriptLogger;
 import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.classes.ClassManager;
 import com.novystxr.classysk.api.fields.SkriptField;
-import com.novystxr.classysk.api.util.StringUtils;
 import com.novystxr.classysk.main.elements.fields.EffField;
 import com.novystxr.classysk.main.elements.methods.SecMethod;
 import org.skriptlang.skript.lang.structure.Structure;
 
 import java.util.*;
+
+import static com.novystxr.classysk.api.util.StringUtils.titleCase;
 
 public abstract class StructClassIdentity extends Structure {
     protected String name;
@@ -44,11 +45,10 @@ public abstract class StructClassIdentity extends Structure {
 
     protected boolean checkFieldDuplicates(ClassIdentity target) {
         for (EffField fieldSyntax : fieldSyntaxes) {
-            SkriptLogger.setNode(fieldSyntax.getNode());
-
             SkriptField field = target.getField(fieldSyntax.name);
-            if (field != null && !field.isStatic()) {
-                Skript.error("Field names must be unique to any super classes.", StringUtils.titleCase(field.origin));
+            if (field != null) {
+                SkriptLogger.setNode(fieldSyntax.getNode());
+                Skript.error("Field '%s' already exists on class '%s'", field.name, titleCase(field.origin));
                 return false;
             }
         }
