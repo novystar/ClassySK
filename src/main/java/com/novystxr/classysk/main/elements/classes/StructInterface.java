@@ -40,7 +40,7 @@ public class StructInterface extends StructClassIdentity<SkriptInterface> {
         product = new SkriptInterface(name);
 
         for (Node node : entryContainer.getUnhandledNodes()) {
-            var element = ParserUtils.parseNodeAsInfos(node, "Could not recognize entry: "+node.getKey(), SecMethod.INTERFACE_INFO, EffField.INFO);
+            var element = ParserUtils.parseNodeAsInfos(node, "Could not recognize entry: "+node.getKey(), SecMethod.INTERFACE_INFO, EffField.INTERFACE_INFO);
             if (element instanceof EffField fieldSyntax) {
                 SkriptField field = fieldSyntax.withOrigin(name);
                 field.addModifiers(Modifier.PUBLIC, Modifier.STATIC);
