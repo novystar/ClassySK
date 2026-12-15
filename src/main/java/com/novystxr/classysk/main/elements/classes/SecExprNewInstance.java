@@ -88,8 +88,9 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
                 if (key == null) throw new IllegalStateException("Got node with null key");
                 Matcher matcher = VALID_NODE_PATTERN.matcher(key);
 
-                if (matcher.matches() && !parseField(node, matcher)) return false;
-                else {
+                if (matcher.matches()) {
+                    if (!parseField(node, matcher)) return false;
+                } else {
                     if (anonymousClass == null)
                         anonymousClass = new AnonymousClass(name);
                     if (!parseMethod(node, key)) return false;
@@ -118,7 +119,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
             return false;
         }
         FieldValidator validator = new FieldValidator(getErrorSource(), contextClass, fieldName, false, false);
-        if (validator.validate(field, contextClass)) return false;
+        if (!validator.validate(field, contextClass)) return false;
 
         Expression<?> valueExpr = ParserUtils.parseExprNode(unparsedValue, node, field.type());
         if (valueExpr == null) return false;
