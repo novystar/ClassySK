@@ -7,6 +7,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.stream.Stream;
 
+/**
+ * The class type associated with the 'interface' structure. Does not currently support any form of inheritance by itself.
+ */
 public class SkriptInterface extends ClassIdentity {
 
     public SkriptInterface(String name) {

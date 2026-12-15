@@ -12,6 +12,7 @@ import com.novystxr.classysk.api.methods.SkriptMethod.MethodArgument;
 import com.novystxr.classysk.api.util.ArgumentIterator;
 import com.novystxr.classysk.api.util.DefaultValue;
 import com.novystxr.classysk.api.util.DefaultValue.Empty;
+import com.novystxr.classysk.api.util.StringUtils;
 import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
 
@@ -44,7 +45,13 @@ public class MethodParser {
     public record ReferenceArgument(
         @Nullable String name,
         Expression<?> expr
-    ) {}
+    ) {
+        @Override
+        public @NonNull String toString() {
+            String type = Classes.getSuperClassInfo(expr.getReturnType()).toString();
+            return name == null ? type : name + ": " + type;
+        }
+    }
 
     public record ParsedMethodReference(
         String name,
@@ -53,20 +60,11 @@ public class MethodParser {
     ) {
         @Override
         public @NonNull String toString() {
-            StringBuilder builder = new StringBuilder(name+"(");
-
-            int i = 0;
-            for (ReferenceArgument arg : args) {
-                i++;
-                if (arg.name != null) {
-                    builder.append(arg.name).append(": ");
-                }
-                builder.append(Classes.getSuperClassInfo(arg.expr.getReturnType()));
-                if (i != args.length) {
-                    builder.append(", ");
-                }
-            }
-            return builder.append(")").toString();
+            StringBuilder builder = new StringBuilder();
+            if (isStatic) builder.append("static ");
+            return builder.append(name).append("(")
+                .append(StringUtils.formatList((Object[]) args))
+                .append(")").toString();
         }
 
     }

@@ -7,7 +7,6 @@ import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
 
 import java.util.*;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class MethodRegistry {
@@ -33,7 +32,7 @@ public class MethodRegistry {
             StringBuilder builder = new StringBuilder();
             if (isStatic) builder.append("static ");
 
-            builder.append("name(");
+            builder.append(name).append("(");
             for (int i = 0; i < argTypes.length; i++) {
                 builder.append(Classes.getSuperClassInfo(argTypes[i]));
                 if (i != argTypes.length-1) builder.append(", ");
@@ -62,6 +61,10 @@ public class MethodRegistry {
             .mapMulti((a, b) -> a.values().forEach(b));
     }
 
+    public Collection<SkriptMethod> getMethods() {
+        return methodStream().toList();
+    }
+
     public List<SkriptMethod> getOverloadCandidates(ParsedMethodReference reference) {
         List<SkriptMethod> candidates = new ArrayList<>();
         Map<?, SkriptMethod> map = registry.get(reference.name());
@@ -77,10 +80,10 @@ public class MethodRegistry {
         return candidates;
     }
 
-    public List<SkriptMethod> getAbstract() {
+    public Collection<SkriptMethod> getAbstract() {
         return methodStream()
             .filter(method -> method.hasModifier(Modifier.ABSTRACT))
-            .collect(Collectors.toList());
+            .toList();
     }
 
     public boolean registerMethod(SkriptMethod method) {

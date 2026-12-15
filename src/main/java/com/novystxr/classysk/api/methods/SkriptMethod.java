@@ -10,6 +10,7 @@ import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.classes.ClassManager;
 import com.novystxr.classysk.api.methods.MethodRegistry.MethodIdentifier;
 import com.novystxr.classysk.api.util.DefaultValue;
+import com.novystxr.classysk.api.util.StringUtils;
 import com.novystxr.classysk.main.elements.methods.SecMethod;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.NotNull;
@@ -122,18 +123,6 @@ public class SkriptMethod implements AccessModifiable {
         return true;
     }
 
-    @Override
-    public Modifier[] modifiers() { return modifiers; }
-    @Override
-    public boolean isPlural() { return isPlural; }
-    @Override
-    public Class<?> type() { return type; }
-
-    @Override
-    public String toString() {
-        return identifier.toString();
-    }
-
     public static SecMethod getMethodSection(ParserInstance parser) {
         if (parser.getCurrentStructure() instanceof  SectionSkriptEvent sectionSkriptEvent) {
             if (sectionSkriptEvent.getSection() instanceof SecMethod secMethod) {
@@ -151,6 +140,18 @@ public class SkriptMethod implements AccessModifiable {
     public static ClassIdentity getContextClass(ParserInstance parser) {
         SecMethod secMethod = getMethodSection(parser);
         return secMethod == null ? null : secMethod.contextClass;
+    }
+
+    @Override
+    public Modifier[] modifiers() { return modifiers; }
+    @Override
+    public boolean isPlural() { return isPlural; }
+    @Override
+    public Class<?> type() { return type; }
+
+    @Override
+    public String toString() {
+        return identifier + " on " + StringUtils.titleCase(origin);
     }
 
     public record MethodReference(SkriptMethod method, Expression<?>[] args) implements AccessModifiable {
