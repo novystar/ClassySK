@@ -184,6 +184,11 @@ public class StructClass extends StructClassIdentity {
         return true;
     }
 
+    @Override
+    public String toString(Event event, boolean debug) {
+        return "class "+name;
+    }
+
     private boolean checkMethodConflicts() {
         for (SkriptInterface target : product.getImplements()) {
             for (SkriptMethod method : target.methodRegistry().getMethods()) {
@@ -224,10 +229,5 @@ public class StructClass extends StructClassIdentity {
             return false;
         }
         return true;
-    }
-
-    @Override
-    public String toString(Event event, boolean debug) {
-        return "class "+name;
     }
 }
