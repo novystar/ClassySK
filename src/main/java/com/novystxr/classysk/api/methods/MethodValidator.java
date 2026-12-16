@@ -34,10 +34,8 @@ public class MethodValidator extends Validator<MethodReference> {
     }
 
     @Override
-    protected @Nullable MethodReference getProductFromClass(ClassIdentity skriptClass) {
-        if (isSuper) skriptClass = skriptClass.getExtends();
-
-        SkriptMethod[] candidates = skriptClass.getCandidates(parsedReference);
+    protected @Nullable MethodReference getProductFromClass(ClassIdentity clazz) {
+        SkriptMethod[] candidates = clazz.getCandidates(parsedReference, isSuper ? 1 : 0);
         if (candidates.length == 0) {
             Skript.error("Could not identify method %s", parsedReference);
             return null;
@@ -63,13 +61,11 @@ public class MethodValidator extends Validator<MethodReference> {
         }
         // if we are at this validation stage the parent class isn't identical but still assignable
         // so we try to shortcut to the new method using information from the previous known one
-        ClassIdentity target = isSuper ? contextClass().getExtends() : parent;
-        SkriptMethod method = target.getExactMethod(product.method().identifier);
+        SkriptMethod method = parent.getExactMethod(product.method().identifier, isSuper ? 1 : 0);
 
         if (method == null) { // if that failed completely re-validate
             return getProductFromClass(parent);
         }
-
         return new MethodReference(method, product.args());
     }
 

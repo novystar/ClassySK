@@ -58,10 +58,6 @@ public class SkriptClass extends ClassIdentity {
     }
 
     @Override
-    public SkriptMethod getExactMethod(MethodIdentifier identifier) {
-        return getExactMethod(identifier, 0);
-    }
-
     public SkriptMethod getExactMethod(MethodIdentifier identifier, int skip) {
         if (identifier.isStatic()) return skip == 0 ? methodRegistry.getExactMethod(identifier) : null;
         return inheritanceStream().skip(skip)
@@ -80,14 +76,13 @@ public class SkriptClass extends ClassIdentity {
         return result;
     }
 
-
     @Override
-    public SkriptMethod[] getCandidates(ParsedMethodReference reference) {
+    public SkriptMethod[] getCandidates(ParsedMethodReference reference, int skip) {
         if (reference.isStatic()) {
             return methodRegistry.getOverloadCandidates(reference).toArray(SkriptMethod[]::new);
         } else {
             List<SkriptMethod> result = new ArrayList<>(); Set<MethodIdentifier> seen = new HashSet<>();
-            inheritanceStream().forEach(target -> {
+            inheritanceStream().skip(skip).forEach(target -> {
                 for (SkriptMethod method : target.methodRegistry.getOverloadCandidates(reference))
                     if (seen.add(method.identifier)) result.add(method);
             });

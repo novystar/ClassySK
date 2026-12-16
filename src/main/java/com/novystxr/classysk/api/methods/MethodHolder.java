@@ -3,22 +3,28 @@ package com.novystxr.classysk.api.methods;
 import com.novystxr.classysk.api.methods.MethodParser.ParsedMethodReference;
 import com.novystxr.classysk.api.methods.MethodRegistry.MethodIdentifier;
 
-import java.util.Collection;
-
 public interface MethodHolder {
 
     MethodRegistry methodRegistry();
 
-    default SkriptMethod getExactMethod(MethodIdentifier identifier) {
+
+    default SkriptMethod getExactMethod(MethodIdentifier identifier, int skip) {
         return methodRegistry().getExactMethod(identifier);
     }
-    default SkriptMethod[] getCandidates(ParsedMethodReference reference) {
+
+    default SkriptMethod getExactMethod(MethodIdentifier identifier) {
+        return getExactMethod(identifier, 0);
+    }
+
+
+    default SkriptMethod[] getCandidates(ParsedMethodReference reference, int skip) {
         return methodRegistry().getOverloadCandidates(reference).toArray(SkriptMethod[]::new);
     }
 
-    default Collection<SkriptMethod> getAbstractMethods() {
-        return methodRegistry().getAbstract();
+    default SkriptMethod[] getCandidates(ParsedMethodReference reference) {
+        return getCandidates(reference, 0);
     }
+
 
     default boolean registerMethod(SkriptMethod method) {
         return methodRegistry().registerMethod(method);
