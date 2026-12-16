@@ -78,7 +78,6 @@ public class StructInterface extends StructClassIdentity {
         }
 
         ClassManager.createWrapperConverters(product);
-        ClassManager.revalidateStaticFields(product);
         return true;
     }
 
@@ -86,6 +85,8 @@ public class StructInterface extends StructClassIdentity {
     public boolean load() {
         if (!parseDefaults())
             return unregister();
+
+        ClassManager.revalidateStaticFields(product);
 
         methodSyntaxes.forEach(SecMethod::loadTrigger);
         fieldSyntaxes.clear();

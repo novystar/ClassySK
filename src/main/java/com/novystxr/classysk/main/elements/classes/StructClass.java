@@ -160,10 +160,7 @@ public class StructClass extends StructClassIdentity {
                 return unregister();
             }
         }
-
         ClassManager.createWrapperConverters(product);
-        ClassManager.revalidateStaticFields(product);
-        ClassManager.revalidateInstanceFields(product);
         return true;
     }
 
@@ -177,6 +174,9 @@ public class StructClass extends StructClassIdentity {
             return unregister();
         if (!parseDefaults())
             return unregister();
+
+        ClassManager.revalidateStaticFields(product);
+        ClassManager.revalidateInstanceFields(product);
 
         methodSyntaxes.forEach(SecMethod::loadTrigger);
         fieldSyntaxes.clear();
