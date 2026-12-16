@@ -64,7 +64,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
 
     private AnonymousClass anonymousClass;
     private Collection<SkriptMethod> toImplement;
-    private final List<SecMethod> methods = new ArrayList<>();
+    private final List<SecMethod> methodSyntaxes = new ArrayList<>();
 
     @Override
     public boolean init(Expression<?>[] expressions, int pattern, Kleenean delayed, ParseResult result, @Nullable SectionNode sectionNode, @Nullable List<TriggerItem> triggerItems) {
@@ -101,8 +101,8 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
         if (anonymousClass != null) {
             targetClass = anonymousClass;
         }
-        methods.forEach(SecMethod::loadTrigger);
-        methods.clear();
+        methodSyntaxes.forEach(SecMethod::loadTrigger);
+        methodSyntaxes.clear();
         return true;
     }
 
@@ -126,10 +126,10 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
     }
 
     private boolean parseMethod(Node node, String nodeKey) {
-        SecMethod secMethod = ParserUtils.parseNodeAsInfos(node, "Invalid entry: " + nodeKey, SecMethod.ANONYMOUS_INFO);
-        if (secMethod == null) return false;
+        SecMethod methodSyntax = ParserUtils.parseNodeAsInfos(node, "Invalid entry: " + nodeKey, SecMethod.ANONYMOUS_INFO);
+        if (methodSyntax == null) return false;
 
-        SkriptMethod method = new AnonymousMethod(secMethod.forClass(anonymousClass));
+        SkriptMethod method = new AnonymousMethod(methodSyntax.forClass(anonymousClass));
         SkriptMethod target = targetClass.getExactMethod(method.identifier);
 
         if (!targetClass.hasModifier(Modifier.ABSTRACT)) {
@@ -143,6 +143,9 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
         toImplement.remove(target);
         method.addModifiers(target.accessType(), Modifier.OVERRIDE);
 
+        if (!methodSyntax.validateModifiers()) {
+            return false;
+        }
         if (target.accessType() != method.accessType()) {
             Skript.error("Access type cannot be changed in an anonymous override.");
             return false;
@@ -154,8 +157,8 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
             Skript.error("That method has already been implemented here");
             return false;
         }
-        secMethod.method = method;
-        methods.add(secMethod);
+        methodSyntax.method = method;
+        methodSyntaxes.add(methodSyntax);
         return true;
     }
 

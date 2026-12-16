@@ -89,26 +89,6 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
     public boolean init(Expression<?>[] exprs, int pattern, Kleenean isDelayed, ParseResult result, SectionNode sectionNode, List<TriggerItem> triggerItems) {
         Modifier[] modifiers = Modifier.collect(result.tags);
 
-        if (modifiers[2] == Modifier.FINAL && modifiers[1] != null && modifiers[1] != Modifier.OVERRIDE) {
-            Skript.error("Modifier 'final' cannot be combined with '%s'.", modifiers[1].name().toLowerCase(Locale.ENGLISH));
-            return false;
-        }
-        if (modifiers[1] == Modifier.ABSTRACT && sectionNode != null) {
-            Skript.error("Abstract methods cannot have a body.");
-            return false;
-        }
-        if (modifiers[1] != Modifier.ABSTRACT && sectionNode == null) {
-            Skript.error("This method has no body. If you meant to leave it unimplemented, mark it as 'abstract'.");
-            return false;
-        }
-        if (modifiers[1] == Modifier.ABSTRACT && modifiers[0] == Modifier.PRIVATE) {
-            Skript.error("A private method can't be overridden, so it cannot be abstract.");
-            return false;
-        }
-        if (modifiers[0] == Modifier.PRIVATE && modifiers[2] == Modifier.FINAL) {
-            Skript.warning("Modifier 'final' is redundant in private methods.");
-        }
-
         boolean returnPlural = false;
         Class<?> returnType = null;
 
@@ -131,6 +111,30 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
 
         this.method = new SkriptMethod(methodName, args, modifiers, returnType, returnPlural);
         this.sectionNode = sectionNode;
+        return true;
+    }
+
+    public boolean validateModifiers() {
+        Modifier[] modifiers = method.modifiers;
+        if (modifiers[2] == Modifier.FINAL && modifiers[1] != null && modifiers[1] != Modifier.OVERRIDE) {
+            Skript.error("Modifier 'final' cannot be combined with '%s'.", modifiers[1].name().toLowerCase(Locale.ENGLISH));
+            return false;
+        }
+        if (modifiers[1] == Modifier.ABSTRACT && sectionNode != null) {
+            Skript.error("Abstract methods cannot have a body.");
+            return false;
+        }
+        if (modifiers[1] != Modifier.ABSTRACT && sectionNode == null) {
+            Skript.error("This method has no body. If you meant to leave it unimplemented, mark it as 'abstract'.");
+            return false;
+        }
+        if (modifiers[1] == Modifier.ABSTRACT && modifiers[0] == Modifier.PRIVATE) {
+            Skript.error("A private method can't be overridden, so it cannot be abstract.");
+            return false;
+        }
+        if (modifiers[0] == Modifier.PRIVATE && modifiers[2] == Modifier.FINAL) {
+            Skript.warning("Modifier 'final' is redundant in private methods.");
+        }
         return true;
     }
 

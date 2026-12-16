@@ -60,7 +60,7 @@ public class StructInterface extends StructClassIdentity {
 
                 if (!product.registerField(field)) {
                     Skript.error("Field named '%s' already exists in this interface", fieldSyntax.name);
-                    return false;
+                    return unregister();
                 }
                 fieldSyntaxes.add(fieldSyntax);
             } else if (element instanceof SecMethod methodSyntax) {
@@ -69,9 +69,12 @@ public class StructInterface extends StructClassIdentity {
                 method.addModifiers(Modifier.PUBLIC);
                 if (method.modifiers[1] == null) method.addModifiers(Modifier.ABSTRACT);
 
+                if (!methodSyntax.validateModifiers()) {
+                    return unregister();
+                }
                 if (!product.registerMethod(method)) {
                     Skript.error("Method '%s' already exists in this class", method);
-                    return false;
+                    return unregister();
                 }
                 methodSyntaxes.add(methodSyntax);
             }

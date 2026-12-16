@@ -117,6 +117,9 @@ public class StructClass extends StructClassIdentity {
             } else if (element instanceof SecMethod methodSyntax) {
 
                 SkriptMethod method = methodSyntax.forClass(product);
+                if (!methodSyntax.validateModifiers()) {
+                    return unregister();
+                }
                 if (method.hasModifier(Modifier.ABSTRACT) && !product.hasModifier(Modifier.ABSTRACT)) {
                     Skript.error("Abstract methods can't be used here");
                     return unregister();
