@@ -3,7 +3,6 @@ package com.novystxr.classysk.api.classes;
 import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.fields.SkriptField;
 import com.novystxr.classysk.api.methods.MethodParser.ParsedMethodReference;
-import com.novystxr.classysk.api.methods.MethodRegistry;
 import com.novystxr.classysk.api.methods.MethodRegistry.MethodIdentifier;
 import com.novystxr.classysk.api.methods.SkriptMethod;
 import org.bukkit.event.Event;
@@ -74,8 +73,9 @@ public class SkriptClass extends ClassIdentity {
 
     public Collection<SkriptMethod> getMethodsToImplement() {
         final List<SkriptMethod> result = new ArrayList<>();
-        inheritanceStream().skip(1).map(ClassIdentity::methodRegistry)
-            .map(MethodRegistry::getAbstract).forEach(result::addAll);
+        inheritanceStream().skip(1)
+            .map(c -> c.methodRegistry().getAbstract())
+            .forEach(result::addAll);
         return result;
     }
 
