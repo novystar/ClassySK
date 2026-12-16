@@ -28,6 +28,7 @@ import org.skriptlang.skript.registration.SyntaxRegistry;
 
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static com.novystxr.classysk.Classysk.CLASSNAME_LIST_PATTERN;
@@ -206,7 +207,9 @@ public class StructClass extends StructClassIdentity {
     }
 
     private boolean validateOverrides() {
-        Collection<SkriptMethod> toImplement = product.getMethodsToImplement(1);
+        Collection<SkriptMethod> toImplement = // collect methods to implement, on abstract class none are required
+            product.hasModifier(Modifier.ABSTRACT) ? List.of() : product.getMethodsToImplement(1);
+
         for (SecMethod methodSyntax : methodSyntaxes) {
             SkriptLogger.setNode(methodSyntax.getNode());
 
