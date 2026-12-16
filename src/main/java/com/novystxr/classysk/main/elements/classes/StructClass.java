@@ -61,7 +61,7 @@ public class StructClass extends StructClassIdentity {
         registry.register(
             SyntaxRegistry.STRUCTURE,
             SyntaxInfo.Structure.builder(StructClass.class)
-                .addPattern("[:final|:abstract] class <"+ CLASSNAME_PATTERN + "> [ext:(extends|\\:) <" + CLASSNAME_PATTERN + ">] [impl:(implements|\\:\\:) <" + CLASSNAME_LIST_PATTERN + ">]")
+                .addPattern("[:final|:abstract] class <"+ CLASSNAME_PATTERN + "> [ext:(extends|\\:|->) <" + CLASSNAME_PATTERN + ">] [impl:(implements|\\:\\:) <" + CLASSNAME_LIST_PATTERN + ">]")
                 .nodeType(NodeType.SECTION)
                 .supplier(StructClass::new)
                 .build()
