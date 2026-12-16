@@ -34,6 +34,11 @@ public class StructInterface extends StructClassIdentity {
         );
     }
 
+    @Override
+    public Priority getPriority() {
+        return new Priority(100);
+    }
+
     private SkriptInterface product;
 
     @Override

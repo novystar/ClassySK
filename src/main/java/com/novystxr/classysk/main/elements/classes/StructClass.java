@@ -68,6 +68,11 @@ public class StructClass extends StructClassIdentity {
         );
     }
 
+    @Override
+    public Priority getPriority() {
+        return new Priority(100);
+    }
+
     private SkriptClass product;
 
     private String extend;
@@ -84,17 +89,28 @@ public class StructClass extends StructClassIdentity {
             return false;
         }
         product = new SkriptClass(name, Modifier.collect(result.tags), extend, implement);
+        ClassManager.registerClass(product);
+        this.node = getParser().getNode();
+        return true;
+    }
 
-        for (Node node : entryContainer.getUnhandledNodes()) {
+    @Override
+    public boolean preLoad() {
+        if (product.inheritanceStream().skip(1).anyMatch(c -> c == product)) {
+            Skript.error("Cyclic inheritance is not allowed. (feeding back into itself)");
+            return unregister();
+        }
+
+        for (Node node : node) {
             var element = ParserUtils.parseNodeAsInfos(node, "Could not recognize entry: "+node.getKey(), EffField.INFO, SecMethod.INFO);
-            if (element == null) return false;
+            if (element == null) return unregister();
 
             if (element instanceof EffField fieldSyntax) {
                 String fieldName = fieldSyntax.name;
 
                 if (!product.registerField(fieldSyntax.withOrigin(name))) {
                     Skript.error("Field named '%s' already exists in this class", fieldName);
-                    return false;
+                    return unregister();
                 }
                 fieldSyntaxes.add(fieldSyntax);
 
@@ -103,31 +119,19 @@ public class StructClass extends StructClassIdentity {
                 SkriptMethod method = methodSyntax.forClass(product);
                 if (method.hasModifier(Modifier.ABSTRACT) && !product.hasModifier(Modifier.ABSTRACT)) {
                     Skript.error("Abstract methods can't be used here");
-                    return false;
+                    return unregister();
                 }
                 if (method.hasModifier(Modifier.OVERRIDE) && extend == null) {
                     Skript.error("This class does not extend any other");
-                    return false;
+                    return unregister();
                 }
                 if (!product.registerMethod(method)) {
                     Skript.error("Method '%s' already exists in this class", method);
-                    return false;
+                    return unregister();
                 }
                 methodSyntaxes.add(methodSyntax);
             }
         }
-        ClassManager.registerClass(product);
-        if (checkCyclic(product)) {
-            Skript.error("Cyclic inheritance is not allowed. (feeding back into itself)");
-            return unregister();
-        }
-        this.node = getParser().getNode();
-        return true;
-    }
-
-    @Override
-    public boolean preLoad() {
-        if (!parseDefaults()) return unregister();
 
         if (extend != null) {
             SkriptClass target = ClassManager.getClass(extend, SkriptClass.class);
@@ -135,23 +139,19 @@ public class StructClass extends StructClassIdentity {
                 Skript.error("Class named '%s' does not exist", titleCase(extend));
                 return unregister();
             }
-            if (target.hasModifier(Modifier.FINAL)) {
-                Skript.error("Class '%s' is final so it can't be extended", titleCase(extend));
-                return unregister();
-            }
             if (target == product) {
                 Skript.error("A class cannot extend itself");
                 return unregister();
             }
-            if (!checkFieldDuplicates(target)) {
+            if (target.hasModifier(Modifier.FINAL)) {
+                Skript.error("Class '%s' is final so it can't be extended", titleCase(extend));
                 return unregister();
             }
         }
 
         Set<String> interfaces = new HashSet<>();
         for (String impl : implement) {
-            SkriptInterface target = ClassManager.getClass(impl, SkriptInterface.class);
-            if (target == null) {
+            if (!ClassManager.classExists(impl, SkriptInterface.class)) {
                 Skript.error("Interface named '%s' does not exist", titleCase(impl));
                 return unregister();
             }
@@ -159,19 +159,8 @@ public class StructClass extends StructClassIdentity {
                 Skript.error("'implements' may not contain duplicate elements");
                 return unregister();
             }
-
-            for (SkriptMethod method : target.methodRegistry().getMethods()) {
-                SkriptMethod duplicate = product.getExactMethod(method.identifier);
-                if (duplicate != null && duplicate != method) {
-                    Skript.error("Method '%s' conflicted with '%s'", method, titleCase(duplicate.origin));
-                    return unregister();
-                }
-            }
         }
-        if (!validateOverrides())
-            return unregister();
 
-        fieldSyntaxes.clear();
         ClassManager.createWrapperConverters(product);
         ClassManager.revalidateStaticFields(product);
         ClassManager.revalidateInstanceFields(product);
@@ -180,12 +169,35 @@ public class StructClass extends StructClassIdentity {
 
     @Override
     public boolean load() {
+        if (!checkMethodConflicts())
+            return unregister();
+        if (!validateOverrides())
+            return unregister();
+        if (!checkFieldDuplicates(product.getExtends()))
+            return unregister();
+        if (!parseDefaults())
+            return unregister();
+
         methodSyntaxes.forEach(SecMethod::loadTrigger);
+        fieldSyntaxes.clear();
         methodSyntaxes.clear();
         return true;
     }
 
-    protected boolean validateOverrides() {
+    private boolean checkMethodConflicts() {
+        for (SkriptInterface target : product.getImplements()) {
+            for (SkriptMethod method : target.methodRegistry().getMethods()) {
+                SkriptMethod duplicate = product.getExactMethod(method.identifier);
+                if (duplicate != null && duplicate != method) {
+                    Skript.error("Method '%s' conflicted with '%s'", method, titleCase(duplicate.origin));
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private boolean validateOverrides() {
         Collection<SkriptMethod> toImplement = product.getMethodsToImplement(1);
         for (SecMethod methodSyntax : methodSyntaxes) {
             SkriptLogger.setNode(methodSyntax.getNode());

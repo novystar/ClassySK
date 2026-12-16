@@ -2,13 +2,12 @@ package com.novystxr.classysk.api.util;
 
 import ch.njol.skript.Skript;
 import ch.njol.skript.classes.ClassInfo;
-import ch.njol.skript.classes.Parser;
 import ch.njol.skript.localization.Language;
 import ch.njol.skript.registrations.Classes;
 import ch.njol.util.*;
 import com.novystxr.classysk.api.assignability.AssignabilityBridge;
-import com.novystxr.classysk.api.classes.ClassInstance;
-import com.novystxr.classysk.main.elements.Types;
+import com.novystxr.classysk.api.classes.SubClassInfo;
+import org.apache.commons.lang3.ArrayUtils;
 import org.jetbrains.annotations.Nullable;
 import org.skriptlang.skript.lang.converter.Converter;
 import org.skriptlang.skript.lang.converter.ConverterInfo;
@@ -23,7 +22,10 @@ public class ReflectUtils {
     private static final Field acceptRegistrations;
     private static final Field quickAccessConverters;
     private static final Field converters;
+    private static final Field classInfosByCodeName;
     private static final Field exactClassInfos;
+    private static final Field superClassInfos;
+    private static final Field classInfos;
     private static final Field localizedLanguage;
 
     static {
@@ -37,8 +39,17 @@ public class ReflectUtils {
             converters = Converters.class.getDeclaredField("CONVERTERS");
             converters.setAccessible(true);
 
+            classInfosByCodeName = Classes.class.getDeclaredField("classInfosByCodeName");
+            classInfosByCodeName.setAccessible(true);
+
             exactClassInfos = Classes.class.getDeclaredField("exactClassInfos");
             exactClassInfos.setAccessible(true);
+
+            superClassInfos = Classes.class.getDeclaredField("superClassInfos");
+            superClassInfos.setAccessible(true);
+
+            classInfos = Classes.class.getDeclaredField("classInfos");
+            classInfos.setAccessible(true);
 
             localizedLanguage = Language.class.getDeclaredField("localizedLanguage");
             localizedLanguage.setAccessible(true);
@@ -49,30 +60,31 @@ public class ReflectUtils {
     }
 
     @SuppressWarnings("unchecked")
-    public static void createLanguageNode(String name) {
-        String key = "types."+name+"classinstance";
-        if (Language.keyExists(key)) return;
-
-        try {
-            var localizedLanguageMap = (Map<String, String>) localizedLanguage.get(null);
-            localizedLanguageMap.put(key, StringUtils.titleCase(name) + " instance");
-        } catch (IllegalAccessException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    @SuppressWarnings("unchecked")
     public static <T extends AssignabilityBridge> void registerClassInfo(String name, Class<T> clazz) {
         if (Classes.getExactClassInfo(clazz) != null) return;
-
         name = StringUtils.getLowerCase(name);
-        createLanguageNode(name);
-        ClassInfo<T> info = new ClassInfo<>(clazz, name + "classinstance")
-            .serializeAs(ClassInstance.class)
-            .parser((Parser<? extends T>) Types.classParser);
+
         try {
+            // create language node
+            var localizedLanguageMap = (Map<String, String>) localizedLanguage.get(null);
+            localizedLanguageMap.put("types."+name+"classinstance", StringUtils.titleCase(name) + " instance");
+
+            // register the classinfo
+            ClassInfo<T> info = new SubClassInfo<>(clazz, name);
+
+            var classInfosByCodeNameMap = (Map<String, ClassInfo<?>>) classInfosByCodeName.get(null);
+            classInfosByCodeNameMap.put(info.getCodeName(), info);
+
             var exactClassInfosMap = (Map<Class<?>, ClassInfo<?>>) exactClassInfos.get(null);
             exactClassInfosMap.put(clazz, info);
+
+            // preemptively add to superClassInfos to avoid sorting
+            var superClassInfosMap = (Map<Class<?>, ClassInfo<?>>) superClassInfos.get(null);
+            superClassInfosMap.put(clazz, info);
+
+            // add to the end of the classInfos list without sorting
+            var classInfosArray = (ClassInfo<?>[]) classInfos.get(null);
+            classInfos.set(null, ArrayUtils.add(classInfosArray, info));
 
         } catch (IllegalAccessException e) {
             throw new RuntimeException(e);
