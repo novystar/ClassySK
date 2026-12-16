@@ -77,7 +77,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
             Skript.error("Class '%s' does not exist", StringUtils.titleCase(name));
             return false;
         }
-        toImplement = targetClass.getMethodsToImplement();
+        toImplement = targetClass.getMethodsToImplement(0);
 
         if (sectionNode != null) {
             for (Node node : sectionNode) {
