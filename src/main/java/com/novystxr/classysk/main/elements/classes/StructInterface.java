@@ -47,6 +47,7 @@ public class StructInterface extends StructClassIdentity {
         product = new SkriptInterface(name);
 
         ClassManager.registerClass(product);
+        node = getParser().getNode();
         return true;
     }
 
@@ -64,7 +65,7 @@ public class StructInterface extends StructClassIdentity {
                 }
                 fieldSyntaxes.add(fieldSyntax);
             } else if (element instanceof SecMethod methodSyntax) {
-                SkriptMethod method = methodSyntax.method;
+                SkriptMethod method = methodSyntax.forClass(product);
 
                 method.addModifiers(Modifier.PUBLIC);
                 if (method.modifiers[1] == null) method.addModifiers(Modifier.ABSTRACT);

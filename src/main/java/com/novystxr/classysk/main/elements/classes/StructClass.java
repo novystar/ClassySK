@@ -124,8 +124,8 @@ public class StructClass extends StructClassIdentity {
                     Skript.error("Abstract methods can't be used here");
                     return unregister();
                 }
-                if (method.hasModifier(Modifier.OVERRIDE) && extend == null) {
-                    Skript.error("This class does not extend any other");
+                if (method.hasModifier(Modifier.OVERRIDE) && extend == null && implement.length == 0) {
+                    Skript.error("This class does not extend or implement anything");
                     return unregister();
                 }
                 if (!product.registerMethod(method)) {
@@ -195,7 +195,7 @@ public class StructClass extends StructClassIdentity {
     private boolean checkMethodConflicts() {
         for (SkriptInterface target : product.getImplements()) {
             for (SkriptMethod method : target.methodRegistry().getMethods()) {
-                SkriptMethod duplicate = product.getExactMethod(method.identifier);
+                SkriptMethod duplicate = product.getExactMethod(method.identifier, 1);
                 if (duplicate != null && duplicate != method) {
                     Skript.error("Method '%s' conflicted with '%s'", method, titleCase(duplicate.origin));
                     return false;
@@ -220,7 +220,6 @@ public class StructClass extends StructClassIdentity {
                 }
                 continue;
             }
-            toImplement.remove(overridden);
 
             if (!method.validateOverride(overridden)) {
                 return false;
