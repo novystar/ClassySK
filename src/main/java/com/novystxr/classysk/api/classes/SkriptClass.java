@@ -72,10 +72,11 @@ public class SkriptClass extends ClassIdentity {
 
 
     public Collection<SkriptMethod> getMethodsToImplement(int skip) {
-        final List<SkriptMethod> result = new ArrayList<>();
-        inheritanceStream().skip(skip)
-            .map(c -> c.methodRegistry().getAbstract())
-            .forEach(result::addAll);
+        List<SkriptMethod> result = new ArrayList<>(); Set<MethodIdentifier> seen = new HashSet<>();
+        inheritanceStream().skip(skip).forEach(target -> {
+            for (SkriptMethod method : target.methodRegistry.getMethods())
+                if (seen.add(method.identifier) && method.hasModifier(Modifier.ABSTRACT)) result.add(method);
+        });
         return result;
     }
 
