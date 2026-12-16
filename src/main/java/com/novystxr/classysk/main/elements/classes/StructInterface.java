@@ -46,7 +46,13 @@ public class StructInterface extends StructClassIdentity {
         name = StringUtils.getLowerCase(result.regexes.getFirst());
         product = new SkriptInterface(name);
 
-        for (Node node : entryContainer.getUnhandledNodes()) {
+        ClassManager.registerClass(product);
+        return true;
+    }
+
+    @Override
+    public boolean preLoad() {
+        for (Node node : node) {
             var element = ParserUtils.parseNodeAsInfos(node, "Could not recognize entry: "+node.getKey(), SecMethod.INTERFACE_INFO, EffField.INTERFACE_INFO);
             if (element instanceof EffField fieldSyntax) {
                 SkriptField field = fieldSyntax.withOrigin(name);
@@ -70,14 +76,6 @@ public class StructInterface extends StructClassIdentity {
                 methodSyntaxes.add(methodSyntax);
             }
         }
-        ClassManager.registerClass(product);
-        return true;
-    }
-
-    @Override
-    public boolean preLoad() {
-        if (!parseDefaults()) return unregister();
-        fieldSyntaxes.clear();
 
         ClassManager.createWrapperConverters(product);
         ClassManager.revalidateStaticFields(product);
@@ -86,7 +84,11 @@ public class StructInterface extends StructClassIdentity {
 
     @Override
     public boolean load() {
+        if (!parseDefaults())
+            return unregister();
+
         methodSyntaxes.forEach(SecMethod::loadTrigger);
+        fieldSyntaxes.clear();
         methodSyntaxes.clear();
         return true;
     }
