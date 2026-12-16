@@ -220,6 +220,7 @@ public class StructClass extends StructClassIdentity {
                 }
                 continue;
             }
+            toImplement.remove(overridden);
 
             if (!method.validateOverride(overridden)) {
                 return false;
