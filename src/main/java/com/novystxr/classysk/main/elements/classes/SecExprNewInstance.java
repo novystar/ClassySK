@@ -95,7 +95,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
             }
         }
         if (!toImplement.isEmpty()) {
-            Skript.error("%s abstract method(s) were not implemented: %s", toImplement.size(), StringUtils.formatList(toImplement));
+            Skript.error("The following abstract methods were not implemented: %s", StringUtils.formatList(toImplement));
             return false;
         }
         if (anonymousClass != null) {

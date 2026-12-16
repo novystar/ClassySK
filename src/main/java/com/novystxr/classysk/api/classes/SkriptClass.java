@@ -71,9 +71,9 @@ public class SkriptClass extends ClassIdentity {
     }
 
 
-    public Collection<SkriptMethod> getMethodsToImplement() {
+    public Collection<SkriptMethod> getMethodsToImplement(int skip) {
         final List<SkriptMethod> result = new ArrayList<>();
-        inheritanceStream().skip(1)
+        inheritanceStream().skip(skip)
             .map(c -> c.methodRegistry().getAbstract())
             .forEach(result::addAll);
         return result;

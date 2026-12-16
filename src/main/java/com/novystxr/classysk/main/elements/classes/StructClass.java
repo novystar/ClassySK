@@ -186,7 +186,7 @@ public class StructClass extends StructClassIdentity {
     }
 
     protected boolean validateOverrides() {
-        Collection<SkriptMethod> toImplement = product.getMethodsToImplement();
+        Collection<SkriptMethod> toImplement = product.getMethodsToImplement(1);
         for (SecMethod methodSyntax : methodSyntaxes) {
             SkriptLogger.setNode(methodSyntax.getNode());
 
@@ -208,7 +208,7 @@ public class StructClass extends StructClassIdentity {
         }
         SkriptLogger.setNode(node);
         if (!toImplement.isEmpty()) {
-            Skript.error("%s abstract method(s) were not implemented: %s", toImplement.size(), StringUtils.formatList(toImplement));
+            Skript.error("The following abstract methods were not implemented: %s", StringUtils.formatList(toImplement));
             return false;
         }
         return true;
