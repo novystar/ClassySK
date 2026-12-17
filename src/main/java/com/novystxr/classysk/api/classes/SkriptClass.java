@@ -25,6 +25,11 @@ public class SkriptClass extends ClassIdentity {
     }
 
     @Override
+    public boolean canBeAnonymous() {
+        return this.hasModifier(Modifier.ABSTRACT);
+    }
+
+    @Override
     public SkriptClass getExtends() {
         return extend != null ? ClassManager.getClass(extend, SkriptClass.class) : null;
     }
