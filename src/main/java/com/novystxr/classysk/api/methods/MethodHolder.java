@@ -12,6 +12,7 @@ public interface MethodHolder {
     Collection<SkriptMethod> getMethodsToImplement(int skip);
 
     default SkriptMethod getExactMethod(MethodIdentifier identifier, int skip) {
+        if (skip != 0) return null;
         return methodRegistry().getExactMethod(identifier);
     }
 
@@ -21,6 +22,7 @@ public interface MethodHolder {
 
 
     default SkriptMethod[] getCandidates(ParsedMethodReference reference, int skip) {
+        if (skip != 0) return new SkriptMethod[0];
         return methodRegistry().getOverloadCandidates(reference).toArray(SkriptMethod[]::new);
     }
 
