@@ -79,7 +79,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
             return false;
         }
         if (targetClass.canBeAnonymous()) {
-            toImplement = this.targetClass.getMethodsToImplement(1);
+            toImplement = this.targetClass.getMethodsToImplement(0);
         }
         AnonymousClass anonymousClass = null;
 
