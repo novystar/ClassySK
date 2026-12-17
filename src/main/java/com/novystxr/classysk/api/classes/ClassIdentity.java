@@ -10,7 +10,10 @@ import com.novystxr.classysk.api.fields.FieldHolder;
 import com.novystxr.classysk.api.fields.SkriptField;
 import com.novystxr.classysk.api.methods.MethodHolder;
 import com.novystxr.classysk.api.methods.MethodRegistry;
+import com.novystxr.classysk.api.methods.MethodRegistry.MethodIdentifier;
+import com.novystxr.classysk.api.methods.SkriptMethod;
 import com.novystxr.classysk.api.util.StringUtils;
+import org.bukkit.event.Event;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,6 +37,21 @@ public abstract class ClassIdentity implements MethodHolder, FieldHolder, Modifi
 
     public abstract SkriptClass getExtends();
 
+
+    public boolean canBeAnonymous() {
+        return false;
+    }
+
+    public ClassInstance createInstance(Event event) {
+        ClassInstance newInstance = ClassInstance.newInstance(name);
+        newInstance.setDefaults();
+        return newInstance;
+    }
+
+    public Set<ClassInstance> instances() {
+        return ClassManager.instances.computeIfAbsent(name, key ->
+            Collections.newSetFromMap(new WeakHashMap<>()));
+    }
 
     public Stream<? extends ClassIdentity> inheritanceStream() {
         return Stream.concat(extendsStream(), implementsStream());
@@ -105,6 +123,16 @@ public abstract class ClassIdentity implements MethodHolder, FieldHolder, Modifi
     @Override
     public MethodRegistry methodRegistry() {
         return methodRegistry;
+    }
+
+    @Override
+    public Collection<SkriptMethod> getMethodsToImplement(int skip) {
+        List<SkriptMethod> result = new ArrayList<>(); Set<MethodIdentifier> seen = new HashSet<>();
+        inheritanceStream().skip(skip).forEach(target -> {
+            for (SkriptMethod method : target.methodRegistry.getMethods())
+                if (seen.add(method.identifier) && method.hasModifier(Modifier.ABSTRACT)) result.add(method);
+        });
+        return result;
     }
 
     // ModifierHolder

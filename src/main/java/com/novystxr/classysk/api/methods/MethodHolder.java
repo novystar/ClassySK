@@ -3,10 +3,13 @@ package com.novystxr.classysk.api.methods;
 import com.novystxr.classysk.api.methods.MethodParser.ParsedMethodReference;
 import com.novystxr.classysk.api.methods.MethodRegistry.MethodIdentifier;
 
+import java.util.Collection;
+
 public interface MethodHolder {
 
     MethodRegistry methodRegistry();
 
+    Collection<SkriptMethod> getMethodsToImplement(int skip);
 
     default SkriptMethod getExactMethod(MethodIdentifier identifier, int skip) {
         return methodRegistry().getExactMethod(identifier);

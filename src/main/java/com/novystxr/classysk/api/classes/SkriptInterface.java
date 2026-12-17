@@ -17,6 +17,11 @@ public class SkriptInterface extends ClassIdentity {
     }
 
     @Override
+    public boolean canBeAnonymous() {
+        return true;
+    }
+
+    @Override
     public Stream<@NotNull SkriptInterface> implementsStream() {
         return Stream.empty();
     }

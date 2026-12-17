@@ -5,7 +5,6 @@ import com.novystxr.classysk.api.fields.SkriptField;
 import com.novystxr.classysk.api.methods.MethodParser.ParsedMethodReference;
 import com.novystxr.classysk.api.methods.MethodRegistry.MethodIdentifier;
 import com.novystxr.classysk.api.methods.SkriptMethod;
-import org.bukkit.event.Event;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
@@ -25,12 +24,6 @@ public class SkriptClass extends ClassIdentity {
         this.implement = implement;
     }
 
-    public ClassInstance createInstance(Event event) {
-        ClassInstance newInstance = ClassInstance.newInstance(name);
-        newInstance.setDefaults();
-        return newInstance;
-    }
-
     @Override
     public SkriptClass getExtends() {
         return extend != null ? ClassManager.getClass(extend, SkriptClass.class) : null;
@@ -41,11 +34,6 @@ public class SkriptClass extends ClassIdentity {
         return Arrays.stream(implement)
             .map(name -> ClassManager.getClass(name, SkriptInterface.class))
             .filter(Objects::nonNull);
-    }
-
-    public Set<ClassInstance> instances() {
-        return ClassManager.instances.computeIfAbsent(name, key ->
-            Collections.newSetFromMap(new WeakHashMap<>()));
     }
 
     @Override
@@ -64,16 +52,6 @@ public class SkriptClass extends ClassIdentity {
             .map(target -> target.methodRegistry.getExactMethod(identifier))
             .filter(Objects::nonNull)
             .findFirst().orElse(null);
-    }
-
-
-    public Collection<SkriptMethod> getMethodsToImplement(int skip) {
-        List<SkriptMethod> result = new ArrayList<>(); Set<MethodIdentifier> seen = new HashSet<>();
-        inheritanceStream().skip(skip).forEach(target -> {
-            for (SkriptMethod method : target.methodRegistry.getMethods())
-                if (seen.add(method.identifier) && method.hasModifier(Modifier.ABSTRACT)) result.add(method);
-        });
-        return result;
     }
 
     @Override

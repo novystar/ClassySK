@@ -32,6 +32,8 @@ import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static com.novystxr.classysk.Classysk.CLASSNAME_LIST_PATTERN;
+
 @Name("New Instance")
 @Keywords({"constructor", "create class", "creation"})
 @Description("Create a new instance of a class, you can optionally supply fields as a section")
@@ -50,7 +52,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
         registry.register(
             SyntaxRegistry.EXPRESSION,
             DefaultSyntaxInfos.Expression.builder(SecExprNewInstance.class, Object.class)
-                .addPattern("[a] new [instance of] <"+ Classysk.CLASSNAME_PATTERN +">")
+                .addPattern("[a] new [instance of] <"+ CLASSNAME_LIST_PATTERN +">")
                 .supplier(SecExprNewInstance::new)
                 .priority(SyntaxInfo.COMBINED)
                 .build()
@@ -58,49 +60,48 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
     }
     private String name;
     private ClassIdentity contextClass;
+    private ClassIdentity product;
 
-    private SkriptClass targetClass;
     private final Map<String, Expression<?>> fields = new HashMap<>();
+    private final List<SecMethod> methodSyntaxes = new ArrayList<>();
 
     private AnonymousClass anonymousClass;
-    private Collection<SkriptMethod> toImplement;
-    private final List<SecMethod> methodSyntaxes = new ArrayList<>();
+    private Collection<SkriptMethod> toImplement = List.of();
 
     @Override
     public boolean init(Expression<?>[] expressions, int pattern, Kleenean delayed, ParseResult result, @Nullable SectionNode sectionNode, @Nullable List<TriggerItem> triggerItems) {
         name = StringUtils.getLowerCase(result.regexes.getFirst());
 
         contextClass = SkriptMethod.getContextClass(getParser());
-        targetClass = ClassManager.getClass(name, SkriptClass.class);
+        ClassIdentity targetClass = ClassManager.getClass(name);
 
         if (targetClass == null) {
             Skript.error("Class '%s' does not exist", StringUtils.titleCase(name));
             return false;
         }
-        toImplement = targetClass.getMethodsToImplement(0);
+        if (targetClass.canBeAnonymous()) {
+            anonymousClass = new AnonymousClass(name);
+            toImplement = product.getMethodsToImplement(1);
+        }
 
         if (sectionNode != null) {
             for (Node node : sectionNode) {
                 String key = node.getKey();
-                if (key == null) throw new IllegalStateException("Got node with null key");
+
+                assert key != null;
                 Matcher matcher = VALID_NODE_PATTERN.matcher(key);
 
                 if (matcher.matches()) {
                     if (!parseField(node, matcher)) return false;
-                } else {
-                    if (anonymousClass == null)
-                        anonymousClass = new AnonymousClass(name);
-                    if (!parseMethod(node, key)) return false;
-                }
+                } else if (!parseMethod(node, key)) return false;
             }
         }
         if (!toImplement.isEmpty()) {
             Skript.error("The following abstract methods were not implemented: %s", StringUtils.formatList(toImplement));
             return false;
         }
-        if (anonymousClass != null) {
-            targetClass = anonymousClass;
-        }
+        product = methodSyntaxes.isEmpty() ? targetClass : anonymousClass;
+
         methodSyntaxes.forEach(SecMethod::loadTrigger);
         methodSyntaxes.clear();
         return true;
@@ -110,9 +111,9 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
         String fieldName = StringUtils.getConfigLowerCase(matchResult.group(1));
         String unparsedValue = matchResult.group(2);
 
-        SkriptField field = targetClass.getField(fieldName);
+        SkriptField field = product.getField(fieldName);
         if (field == null) {
-            Skript.error("Could not find field '%s' from class: %s", fieldName, targetClass.getEffectiveName());
+            Skript.error("Could not find field '%s' from class: %s", fieldName, product.getEffectiveName());
             return false;
         }
         FieldValidator validator = new FieldValidator(getErrorSource(), contextClass, fieldName, false, false);
@@ -130,10 +131,10 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
         if (methodSyntax == null) return false;
 
         SkriptMethod method = new AnonymousMethod(methodSyntax.forClass(anonymousClass));
-        SkriptMethod target = targetClass.getExactMethod(method.identifier);
+        SkriptMethod target = product.getExactMethod(method.identifier);
 
-        if (!targetClass.hasModifier(Modifier.ABSTRACT)) {
-            Skript.error("Only abstract classes can be implemented anonymously");
+        if (!product.canBeAnonymous()) {
+            Skript.error("This class-type does not support anonymous implementations");
             return false;
         }
         if (target == null) {
@@ -164,7 +165,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
 
     @Override
     protected ClassInstance @Nullable [] get(Event event) {
-        ClassInstance newInstance = targetClass.createInstance(event);
+        ClassInstance newInstance = product.createInstance(event);
 
         for (Entry<String, Expression<?>> entry : fields.entrySet()) {
             String fieldName = entry.getKey();
@@ -188,12 +189,12 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
 
     @Override
     public Class<? extends ClassInstance> getReturnType() {
-        return targetClass.getSubclass();
+        return product.getSubclass();
     }
 
     @Override
     public ClassIdentity getContextClass() {
-        return targetClass;
+        return product;
     }
 
     @Override

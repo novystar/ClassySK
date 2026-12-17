@@ -33,11 +33,11 @@ public class ClassManager {
         clazz.setDefaults();
     }
 
-    public static void revalidateInstanceFields(SkriptClass skriptClass) {
+    public static void revalidateInstanceFields(ClassIdentity clazz) {
         // attempt to convert fields to the new class
-        for (ClassInstance instance : skriptClass.instances()) {
+        for (ClassInstance instance : clazz.instances()) {
             for (String fieldName : instance.activeFieldNames()) {
-                SkriptField field = skriptClass.getField(fieldName);
+                SkriptField field = clazz.getField(fieldName);
 
                 // if field no longer exists, skip it
                 if (field == null || field.isStatic()) {
