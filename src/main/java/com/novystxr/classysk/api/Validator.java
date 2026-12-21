@@ -22,11 +22,11 @@ import org.skriptlang.skript.log.runtime.RuntimeErrorProducer;
 
 import java.util.*;
 
-public abstract class Validator<P extends AccessModifiable> implements RuntimeErrorProducer {
+public abstract class Validator<T extends AccessModifiable> implements RuntimeErrorProducer {
     private final ClassIdentity contextClass;
 
-    private P product = null;
-    private final List<P> guesses = new ArrayList<>();
+    private T product = null;
+    private final List<T> guesses = new ArrayList<>();
 
     private final ErrorSource errorSource;
     private Expression<ClassInstance> instanceExpr;
@@ -48,7 +48,7 @@ public abstract class Validator<P extends AccessModifiable> implements RuntimeEr
      * @see getProductFromClass
      * @see getProductFromInstance
      */
-    public final P product() {
+    public final T product() {
         return product;
     }
 
@@ -63,11 +63,11 @@ public abstract class Validator<P extends AccessModifiable> implements RuntimeEr
     /**
      * Validate your signature and set any extra data
      */
-    protected abstract boolean validate(P product, @Nullable ClassIdentity contextClass);
+    protected abstract boolean validate(T product, @Nullable ClassIdentity contextClass);
 
-    protected abstract @Nullable P getProductFromClass(ClassIdentity identity);
+    protected abstract @Nullable T getProductFromClass(ClassIdentity identity);
 
-    protected abstract @Nullable P getProductFromInstance(ClassInstance instance);
+    protected abstract @Nullable T getProductFromInstance(ClassInstance instance);
 
     protected ClassIdentity contextClass() {
         return contextClass == null ? null : contextClass.refresh();
@@ -110,7 +110,7 @@ public abstract class Validator<P extends AccessModifiable> implements RuntimeEr
         if (guesses.isEmpty()) return new Class<?>[]{Object.class};
 
         Set<Class<?>> possibleTypes = new HashSet<>();
-        for (P guess : guesses) {
+        for (T guess : guesses) {
             possibleTypes.add(guess.type());
         }
         return possibleTypes.toArray(Class[]::new);
@@ -147,7 +147,7 @@ public abstract class Validator<P extends AccessModifiable> implements RuntimeEr
         if (guesses.isEmpty()) return Kleenean.UNKNOWN;
 
         boolean single = false; boolean plural = false;
-        for (P guess : guesses) {
+        for (T guess : guesses) {
             if (guess.isPlural()) plural = true;
             else single = true;
 
@@ -177,7 +177,7 @@ public abstract class Validator<P extends AccessModifiable> implements RuntimeEr
         ClassIdentity lastGuessedClass = null;
         try (var handler = new SimpleErrorHandler().start()) {
             for (ClassIdentity clazz : getPossibleClasses(expr)) {
-                P product = getProductFromClass(clazz);
+                T product = getProductFromClass(clazz);
                 if (product != null && validate(product, contextClass())) {
                     guesses.add(product);
                     lastGuessedClass = contextClass;
@@ -236,7 +236,7 @@ public abstract class Validator<P extends AccessModifiable> implements RuntimeEr
 
         LogEntry error;
         try (var handler = new SimpleErrorHandler().start()) {
-            P product = getProductFromInstance(newInstance);
+            T product = getProductFromInstance(newInstance);
             if (product != null && validate(product, contextClass())) {
                 this.product = product;
                 return true;
