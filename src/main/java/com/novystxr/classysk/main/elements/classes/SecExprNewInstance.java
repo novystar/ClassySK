@@ -32,8 +32,6 @@ import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static com.novystxr.classysk.Classysk.CLASSNAME_LIST_PATTERN;
-
 @Name("New Instance")
 @Keywords({"constructor", "create class", "creation"})
 @Description("Create a new instance of a class, you can optionally supply fields as a section")
@@ -52,7 +50,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
         registry.register(
             SyntaxRegistry.EXPRESSION,
             DefaultSyntaxInfos.Expression.builder(SecExprNewInstance.class, Object.class)
-                .addPattern("[a] new [instance of] <"+ CLASSNAME_LIST_PATTERN +">")
+                .addPattern("[a] new [instance of] <"+ Classysk.CLASSNAME_PATTERN +">")
                 .supplier(SecExprNewInstance::new)
                 .priority(SyntaxInfo.COMBINED)
                 .build()
