@@ -1,6 +1,5 @@
 package com.novystxr.classysk.api.classes;
 
-import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.assignability.AssignabilityBridge;
 import com.novystxr.classysk.api.fields.SkriptField;
 import com.novystxr.classysk.api.util.ReflectUtils;
@@ -9,7 +8,7 @@ import java.util.*;
 
 public class ClassManager {
 
-    private static final Map<String, SkriptClass> classes = new HashMap<>();
+    private static final Map<String, ClassIdentity> classes = new HashMap<>();
     static final Map<String, Set<ClassInstance>> instances = new HashMap<>();
 
     static final Map<String, Map<String, Object[]>> staticFieldValues = new HashMap<>();
@@ -21,23 +20,24 @@ public class ClassManager {
         return instance;
     }
 
-    public static void revalidateFields(SkriptClass skriptClass) {
-        // static fields
-        for (String fieldName : skriptClass.activeFieldNames()) {
-            SkriptField field = skriptClass.getField(fieldName);
-            // if field no longer exists or constant, remove it
-            if (field == null || !field.isStatic() || field.hasModifier(Modifier.CONST)) {
-                skriptClass.removeField(fieldName);
-                continue;
+    public static void revalidateStaticFields(ClassIdentity clazz) {
+        for (String fieldName : clazz.activeFieldNames()) {
+            SkriptField field = clazz.getField(fieldName);
+            // if field no longer exists remove it
+            if (field == null || !field.isStatic()) {
+                clazz.removeField(fieldName);
+            } else { // otherwise convert to the new type without preserving stale values
+                clazz.convertFieldInPlace(fieldName, field.type, false);
             }
-            skriptClass.convertFieldInPlace(fieldName, field.type, false);
         }
-        skriptClass.setDefaults();
+        clazz.setDefaults();
+    }
 
-        // attempt to convert non-static fields to the new class
-        for (ClassInstance instance : skriptClass.instances()) {
+    public static void revalidateInstanceFields(ClassIdentity clazz) {
+        // attempt to convert fields to the new class
+        for (ClassInstance instance : clazz.instances()) {
             for (String fieldName : instance.activeFieldNames()) {
-                SkriptField field = skriptClass.getField(fieldName);
+                SkriptField field = clazz.getField(fieldName);
 
                 // if field no longer exists, skip it
                 if (field == null || field.isStatic()) {
@@ -49,14 +49,14 @@ public class ClassManager {
         }
     }
 
-    public static void createWrapperConverters(SkriptClass skriptClass) {
-        Class<? extends AssignabilityBridge> bridgeType = skriptClass.getSubInterface();
-        skriptClass.inheritanceStream().skip(1).forEach(target ->
+    public static void createWrapperConverters(ClassIdentity clazz) {
+        Class<? extends AssignabilityBridge> bridgeType = clazz.getSubInterface();
+        clazz.inheritanceStream().skip(1).forEach(target ->
             ReflectUtils.registerConverter(bridgeType, target.getSubInterface(), i -> i.wrap(target.name))
         );
     }
 
-    public static void registerClass(SkriptClass skriptClass) {
+    public static void registerClass(ClassIdentity skriptClass) {
         String name = skriptClass.name;
         classes.put(name, skriptClass);
 
@@ -74,15 +74,25 @@ public class ClassManager {
 
     }
 
-    public static SkriptClass getClass(String name) {
+    public static ClassIdentity getClass(String name) {
         return classes.get(name);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T extends ClassIdentity> T getClass(String name, Class<T> clazz) {
+        ClassIdentity identity = getClass(name);
+        return clazz.isInstance(identity) ? (T) identity : null;
     }
 
     public static boolean classExists(String name) {
         return classes.containsKey(name);
     }
 
-    public static Collection<SkriptClass> getClasses() {
+    public static <T extends ClassIdentity> boolean classExists(String name, Class<T> clazz) {
+        return clazz.isInstance(getClass(name));
+    }
+
+    public static Collection<ClassIdentity> getClasses() {
         return classes.values();
     }
 

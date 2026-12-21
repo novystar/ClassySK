@@ -10,7 +10,7 @@ import com.novystxr.classysk.Classysk;
 import com.novystxr.classysk.api.Validator;
 import com.novystxr.classysk.api.classes.ClassInstance;
 import com.novystxr.classysk.api.classes.ClassManager;
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.methods.MethodEvent;
 import com.novystxr.classysk.api.methods.MethodParser;
 import com.novystxr.classysk.api.methods.MethodParser.ParsedMethodReference;
@@ -54,7 +54,7 @@ public class ExprMethodCall extends SimpleExpression<Object> implements KeyProvi
     @SuppressWarnings("unchecked")
     public boolean init(Expression<?>[] exprs, int pattern, Kleenean isDelayed, ParseResult result) {
         isStatic = pattern == 1;
-        SkriptClass contextClass = SkriptMethod.getContextClass(getParser());
+        ClassIdentity contextClass = SkriptMethod.getContextClass(getParser());
 
         String methodName = getConfigLowerCase(result.regexes.get(pattern));
         String args = result.regexes.size() > pattern + 1
@@ -66,16 +66,16 @@ public class ExprMethodCall extends SimpleExpression<Object> implements KeyProvi
         validator = new MethodValidator(getErrorSource(), contextClass, reference, true, result.hasTag("super"));
         if (isStatic) {
             String className = getLowerCase(result.regexes.getFirst());
-            SkriptClass skriptClass = ClassManager.getClass(className);
+            ClassIdentity skriptClass = ClassManager.getClass(className);
             if (skriptClass == null) {
                 Skript.error("Class '%s' does not exist", titleCase(className));
                 return false;
             }
-            if (!validator.validateStatic(skriptClass))
-                return false;
-        } else if (!validator.validateExpression((Expression<ClassInstance>) exprs[0]))
-            return false;
+            if (!validator.validateStatic(skriptClass)) return false;
 
+        } else if (!validator.validateExpression((Expression<ClassInstance>) exprs[0])) {
+            return false;
+        }
         shouldBeSingle = validator.shouldBeSingle();
         possibleTypes = validator.possibleTypes();
         bestReturnType = Validator.bestReturnType(possibleTypes);

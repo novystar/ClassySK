@@ -12,6 +12,7 @@ public enum Modifier {
     STATIC(1),
     OVERRIDE(1),
     ABSTRACT(1),
+    DEFAULT(1),
 
     CONST(2),
     FINAL(2);

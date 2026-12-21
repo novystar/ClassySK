@@ -14,16 +14,22 @@ public class MainModule implements AddonModule {
         Types.register(addon);
 
         register(addon,
-            StructClass::register,
-            SecExprNewInstance::register,
-            ExprFieldAccess::register,
-            ExprSelf::register,
-            EffMethodCall::register,
-            ExprMethodCall::register,
             CondInstanceOf::register,
-            PropExprClass::register,
+
+            EffMethodCall::register,
+
+            ExprCast::register,
             ExprClass::register,
-            ExprCast::register
+            ExprFieldAccess::register,
+            ExprMethodCall::register,
+            ExprSelf::register,
+
+            PropExprClass::register,
+
+            SecExprNewInstance::register,
+
+            StructClass::register,
+            StructInterface::register
         );
 
         //register(addon, SecMethod::register, EffField::register); // docs only

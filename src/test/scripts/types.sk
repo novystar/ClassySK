@@ -74,16 +74,12 @@ test "ClassySK - Types":
 	assert size of {_B}::A_instances is 3
 	
 class AssignmentA:
-	public a: int
 
 class AssignmentB : AssignmentA:
-	public a: int
 
 class AssignmentC : AssignmentB:
-	public a: int
 
 class AssignmentD : AssignmentC:
-	public a: int
 
 local function downD(i: AssignmentD instance):
 	add {_i} to {-Assignment::down::*}

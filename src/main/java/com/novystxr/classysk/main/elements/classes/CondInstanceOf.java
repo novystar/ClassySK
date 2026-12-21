@@ -9,7 +9,7 @@ import ch.njol.skript.lang.Condition;
 import ch.njol.skript.lang.Expression;
 import ch.njol.skript.lang.SkriptParser.ParseResult;
 import ch.njol.util.Kleenean;
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.classes.ClassManager;
 import com.novystxr.classysk.api.classes.ClassInstance;
 import com.novystxr.classysk.api.util.StringUtils;
@@ -38,7 +38,7 @@ public class CondInstanceOf extends Condition {
     }
 
     private Expression<ClassInstance> instanceExpr;
-    private SkriptClass targetClass;
+    private ClassIdentity targetClass;
     private boolean isExact;
 
     @Override
@@ -63,7 +63,7 @@ public class CondInstanceOf extends Condition {
         ClassInstance instance = instanceExpr.getSingle(event);
         if (instance == null) return isNegated();
 
-        SkriptClass parent = instance.getParent();
+        ClassIdentity parent = instance.getParent();
         if (parent == null) return isNegated();
 
         boolean isInstanceOf = isExact ? parent == targetClass : parent.inherits(targetClass);

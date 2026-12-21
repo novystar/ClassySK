@@ -6,19 +6,19 @@ import ch.njol.skript.lang.parser.ParserInstance;
 import ch.njol.skript.variables.Variables;
 import com.novystxr.classysk.api.AccessModifiable;
 import com.novystxr.classysk.api.Modifier;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.classes.ClassManager;
-import com.novystxr.classysk.api.classes.SkriptClass;
 import com.novystxr.classysk.api.methods.MethodRegistry.MethodIdentifier;
 import com.novystxr.classysk.api.util.DefaultValue;
+import com.novystxr.classysk.api.util.StringUtils;
 import com.novystxr.classysk.main.elements.methods.SecMethod;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.Arrays;
 
 public class SkriptMethod implements AccessModifiable {
-
     public record MethodArgument(
         String name,
         Class<?> type,
@@ -89,7 +89,7 @@ public class SkriptMethod implements AccessModifiable {
         trigger.execute(methodEvent);
     }
 
-    public SkriptClass getOrigin() {
+    public ClassIdentity getOrigin() {
         return ClassManager.getClass(origin);
     }
 
@@ -122,13 +122,6 @@ public class SkriptMethod implements AccessModifiable {
         return true;
     }
 
-    @Override
-    public Modifier[] modifiers() { return modifiers; }
-    @Override
-    public boolean isPlural() { return isPlural; }
-    @Override
-    public Class<?> type() { return type; }
-
     public static SecMethod getMethodSection(ParserInstance parser) {
         if (parser.getCurrentStructure() instanceof  SectionSkriptEvent sectionSkriptEvent) {
             if (sectionSkriptEvent.getSection() instanceof SecMethod secMethod) {
@@ -140,12 +133,24 @@ public class SkriptMethod implements AccessModifiable {
 
     public static SkriptMethod getContextMethod(ParserInstance parser) {
         SecMethod secMethod = getMethodSection(parser);
-        return secMethod == null ? null : secMethod.result;
+        return secMethod == null ? null : secMethod.method;
     }
 
-    public static SkriptClass getContextClass(ParserInstance parser) {
+    public static ClassIdentity getContextClass(ParserInstance parser) {
         SecMethod secMethod = getMethodSection(parser);
         return secMethod == null ? null : secMethod.contextClass;
+    }
+
+    @Override
+    public Modifier[] modifiers() { return modifiers; }
+    @Override
+    public boolean isPlural() { return isPlural; }
+    @Override
+    public Class<?> type() { return type; }
+
+    @Override
+    public String toString() {
+        return identifier + " on " + StringUtils.titleCase(origin);
     }
 
     public record MethodReference(SkriptMethod method, Expression<?>[] args) implements AccessModifiable {
@@ -158,7 +163,7 @@ public class SkriptMethod implements AccessModifiable {
             return method.type;
         }
         @Override
-        public SkriptClass getOrigin() {
+        public ClassIdentity getOrigin() {
             return method.getOrigin();
         }
         @Override

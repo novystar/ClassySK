@@ -14,6 +14,7 @@ public class Classysk extends JavaPlugin {
 
     public static final String NAME_PATTERN = "[\\w_]+";
     public static final String CLASSNAME_PATTERN = "[A-Z]\\w*";
+    public static final String CLASSNAME_LIST_PATTERN =  "(?:" + CLASSNAME_PATTERN + ",\\s*)*"+ CLASSNAME_PATTERN;
 
     public static final Priority SHADOW_REALM = Priority.after(SyntaxInfo.PATTERN_MATCHES_EVERYTHING);
 

@@ -10,20 +10,23 @@ import ch.njol.skript.util.ClassInfoReference;
 import ch.njol.util.Kleenean;
 import com.novystxr.classysk.Classysk;
 import com.novystxr.classysk.api.Modifier;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.methods.MethodEvent;
 import com.novystxr.classysk.api.methods.MethodParser;
 import com.novystxr.classysk.api.methods.SkriptMethod;
 import com.novystxr.classysk.api.methods.SkriptMethod.MethodArgument;
-import com.novystxr.classysk.api.classes.SkriptClass;
 import com.novystxr.classysk.api.util.DefaultValue;
-import com.novystxr.classysk.api.util.StringUtils;
 import com.novystxr.classysk.api.util.ExprUtils;
+import com.novystxr.classysk.api.util.StringUtils;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.Nullable;
 import org.skriptlang.skript.registration.SyntaxInfo;
 import org.skriptlang.skript.registration.SyntaxRegistry;
 
-import java.util.*;
+import java.util.List;
+import java.util.Locale;
+
+import static ch.njol.util.coll.CollectionUtils.array;
 
 @Name("Method")
 @Keywords("function")
@@ -67,39 +70,24 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
         .supplier(SecMethod::new)
         .build();
 
+    public static SyntaxInfo<SecMethod> INTERFACE_INFO = SyntaxInfo.builder(SecMethod.class)
+        .addPattern("[public] [:default|:static|abstract] <"+ Classysk.NAME_PATTERN +">\\([<.+>]\\) [(\\:\\:|returns|->) %-*classinfo%]")
+        .supplier(SecMethod::new)
+        .build();
+
     public static SyntaxInfo<SecMethod> INFO = SyntaxInfo.builder(SecMethod.class)
         .addPattern("(:public|:protected|:private) [:final] [:static|:abstract|:override] <"+ Classysk.NAME_PATTERN +">\\([<.+>]\\) [(\\:\\:|returns|->) %-*classinfo%]")
         .supplier(SecMethod::new)
         .build();
 
     private SectionNode sectionNode;
-    public SkriptMethod result;
+    public SkriptMethod method;
 
-    public SkriptClass contextClass;
+    public ClassIdentity contextClass;
 
     @Override
     public boolean init(Expression<?>[] exprs, int pattern, Kleenean isDelayed, ParseResult result, SectionNode sectionNode, List<TriggerItem> triggerItems) {
         Modifier[] modifiers = Modifier.collect(result.tags);
-
-        if (modifiers[2] == Modifier.FINAL && modifiers[1] != null && modifiers[1] != Modifier.OVERRIDE) {
-            Skript.error("Modifier 'final' cannot be combined with '%s'.", modifiers[1].name().toLowerCase(Locale.ENGLISH));
-            return false;
-        }
-        if (modifiers[1] == Modifier.ABSTRACT && sectionNode != null) {
-            Skript.error("Abstract methods cannot have a body.");
-            return false;
-        }
-        if (modifiers[1] != Modifier.ABSTRACT && sectionNode == null) {
-            Skript.error("This method has no body. If you meant to leave it unimplemented, mark it as 'abstract'.");
-            return false;
-        }
-        if (modifiers[1] == Modifier.ABSTRACT && modifiers[0] == Modifier.PRIVATE) {
-            Skript.error("A private method can't be overridden, so it cannot be abstract.");
-            return false;
-        }
-        if (modifiers[0] == Modifier.PRIVATE && modifiers[2] == Modifier.FINAL) {
-            Skript.warning("Modifier 'final' is redundant in private methods.");
-        }
 
         boolean returnPlural = false;
         Class<?> returnType = null;
@@ -121,14 +109,38 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
             args = new MethodArgument[0];
         }
 
-        this.result = new SkriptMethod(methodName, args, modifiers, returnType, returnPlural);
+        this.method = new SkriptMethod(methodName, args, modifiers, returnType, returnPlural);
         this.sectionNode = sectionNode;
+        return true;
+    }
+
+    public boolean validateModifiers() {
+        Modifier[] modifiers = method.modifiers;
+        if (modifiers[2] == Modifier.FINAL && modifiers[1] != null && modifiers[1] != Modifier.OVERRIDE) {
+            Skript.error("Modifier 'final' cannot be combined with '%s'.", modifiers[1].name().toLowerCase(Locale.ENGLISH));
+            return false;
+        }
+        if (modifiers[1] == Modifier.ABSTRACT && sectionNode != null) {
+            Skript.error("Abstract methods cannot have a body.");
+            return false;
+        }
+        if (modifiers[1] != Modifier.ABSTRACT && sectionNode == null) {
+            Skript.error("This method has no body. If you meant to leave it unimplemented, mark it as 'abstract'.");
+            return false;
+        }
+        if (modifiers[1] == Modifier.ABSTRACT && modifiers[0] == Modifier.PRIVATE) {
+            Skript.error("A private method can't be overridden, so it cannot be abstract.");
+            return false;
+        }
+        if (modifiers[0] == Modifier.PRIVATE && modifiers[2] == Modifier.FINAL) {
+            Skript.warning("Modifier 'final' is redundant in private methods.");
+        }
         return true;
     }
 
     public boolean parseDefaults() {
         SkriptLogger.setNode(getNode());
-        for (MethodArgument arg : result.arguments) {
+        for (MethodArgument arg : method.arguments) {
             DefaultValue<?> defaultValue = arg.defaultValue();
             if (defaultValue != null && !defaultValue.parse()) {
                 return false;
@@ -137,19 +149,18 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
         return true;
     }
 
-    public boolean register(SkriptClass contextClass) {
-        if (result.origin == null)
-            result.origin = contextClass.name;
+    public SkriptMethod forClass(ClassIdentity contextClass) {
         this.contextClass = contextClass;
-        return contextClass.methodRegistry.registerMethod(result);
+        if (method.origin == null) method.origin = contextClass.getName();
+        return method;
     }
 
-    @SuppressWarnings("unchecked")
     public void loadTrigger() {
-        if (sectionNode == null) return;
-
-        result.trigger = result.type() == null ? loadCode(sectionNode, "method body", MethodEvent.class)
-            : loadReturnableSectionCode(sectionNode, "method body", new Class[]{MethodEvent.class});
+        if (sectionNode != null) {
+            method.trigger = method.type() == null
+                ? loadCode(sectionNode, "method body", MethodEvent.class)
+                : loadReturnableSectionCode(sectionNode, "method body", array(MethodEvent.class));
+        }
     }
 
     @Override
@@ -169,12 +180,12 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
 
     @Override
     public boolean isSingleReturnValue() {
-        return !result.isPlural;
+        return !method.isPlural;
     }
 
     @Override
     public @Nullable Class<?> returnValueType() {
-        return result.type();
+        return method.type();
         }
 
     @Override

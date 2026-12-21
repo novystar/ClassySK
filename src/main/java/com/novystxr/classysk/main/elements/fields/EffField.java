@@ -27,6 +27,11 @@ public class EffField extends Effect {
         registry.register(SyntaxRegistry.EFFECT, INFO);
     }
 
+    public static SyntaxInfo<EffField> INTERFACE_INFO = SyntaxInfo.builder(EffField.class)
+        .addPattern("[public] [static] [:const] <"+ Classysk.NAME_PATTERN +">\\: %*classinfo% [= <.+>]")
+        .supplier(EffField::new)
+        .build();
+
     public static SyntaxInfo<EffField> INFO = SyntaxInfo.builder(EffField.class)
         .addPattern("(:public|:protected|:private) [:static] [:const] <"+ Classysk.NAME_PATTERN +">\\: %*classinfo% [= <.+>]")
         .supplier(EffField::new)

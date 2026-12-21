@@ -8,7 +8,7 @@ import ch.njol.util.Kleenean;
 import com.novystxr.classysk.Classysk;
 import com.novystxr.classysk.api.classes.ClassInstance;
 import com.novystxr.classysk.api.classes.ClassManager;
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.methods.MethodEvent;
 import com.novystxr.classysk.api.methods.MethodParser;
 import com.novystxr.classysk.api.methods.MethodParser.ParsedMethodReference;
@@ -41,7 +41,7 @@ public class EffMethodCall extends Effect {
     @SuppressWarnings("unchecked")
     public boolean init(Expression<?>[] exprs, int pattern, Kleenean isDelayed, ParseResult result) {
         isStatic = pattern == 1;
-        SkriptClass contextClass = SkriptMethod.getContextClass(getParser());
+        ClassIdentity contextClass = SkriptMethod.getContextClass(getParser());
 
         String methodName = getConfigLowerCase(result.regexes.get(pattern));
         String args = result.regexes.size() > pattern + 1
@@ -53,12 +53,12 @@ public class EffMethodCall extends Effect {
         validator = new MethodValidator(getErrorSource(), contextClass, reference, false, result.hasTag("super"));
         if (isStatic) {
             String className = getLowerCase(result.regexes.getFirst());
-            SkriptClass skriptClass = ClassManager.getClass(className);
-            if (skriptClass == null) {
+            ClassIdentity clazz = ClassManager.getClass(className);
+            if (clazz == null) {
                 Skript.error("Class '%s' does not exist", titleCase(className));
                 return false;
             }
-            return validator.validateStatic(skriptClass);
+            return validator.validateStatic(clazz);
         }
         return validator.validateExpression((Expression<ClassInstance>) exprs[0]);
     }

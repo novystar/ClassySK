@@ -3,7 +3,6 @@ package com.novystxr.classysk.api;
 import java.util.Arrays;
 
 public interface ModifierHolder {
-
     Modifier[] modifiers();
 
     default boolean hasModifier(Modifier modifier) {

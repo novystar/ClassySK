@@ -11,7 +11,7 @@ import ch.njol.util.Kleenean;
 import ch.njol.util.coll.CollectionUtils;
 import com.novystxr.classysk.api.classes.ClassContextHolder;
 import com.novystxr.classysk.api.classes.ClassInstance;
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.methods.MethodEvent;
 import com.novystxr.classysk.api.methods.SkriptMethod;
 import org.bukkit.event.Event;
@@ -44,20 +44,20 @@ public class ExprSelf extends SimpleExpression<Object> implements EventRestricte
         );
     }
 
-    private SkriptClass skriptClass;
+    private ClassIdentity clazz;
 
     @Override
     public boolean init(Expression<?>[] expressions, int matchedPattern, Kleenean isDelayed, SkriptParser.ParseResult parseResult) {
         ParserInstance parser = getParser();
 
-        this.skriptClass = SkriptMethod.getContextClass(parser);
+        this.clazz = SkriptMethod.getContextClass(parser);
         SkriptMethod method = SkriptMethod.getContextMethod(parser);
 
         if (method != null && method.isStatic()) {
             Skript.error("This expression can't be used from a static context");
             return false;
         }
-        return skriptClass != null;
+        return clazz != null;
     }
 
     @Override
@@ -72,8 +72,8 @@ public class ExprSelf extends SimpleExpression<Object> implements EventRestricte
     }
 
     @Override
-    public SkriptClass getContextClass() {
-        return skriptClass;
+    public ClassIdentity getContextClass() {
+        return clazz;
     }
 
     @Override
@@ -83,7 +83,7 @@ public class ExprSelf extends SimpleExpression<Object> implements EventRestricte
 
     @Override
     public Class<? extends ClassInstance> getReturnType() {
-        return skriptClass.getSubclass();
+        return clazz.getSubclass();
     }
 
     @Override
