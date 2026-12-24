@@ -162,16 +162,14 @@ public class StructClass extends Structure {
                 return unregister();
         }
         SkriptLogger.setNode(node);
-        ClassManager.revalidateFields(newClass);
-
         SkriptClass target = newClass.getExtends();
         if (target != null && !validateOverrides(target)) {
             return unregister();
         }
-
         for (SecMethod method : methodSyntaxes) {
             method.loadTrigger();
         }
+        ClassManager.revalidateFields(newClass);
         fieldSyntaxes.clear();
         methodSyntaxes.clear();
         return true;
