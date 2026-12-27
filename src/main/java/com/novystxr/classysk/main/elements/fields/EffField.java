@@ -8,17 +8,19 @@ import ch.njol.skript.log.SkriptLogger;
 import ch.njol.skript.util.ClassInfoReference;
 import ch.njol.util.Kleenean;
 import com.novystxr.classysk.Classysk;
+import com.novystxr.classysk.api.AccessModifiable;
 import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.fields.SkriptField;
 import com.novystxr.classysk.api.util.DefaultValue;
 import com.novystxr.classysk.api.util.StringUtils;
 import com.novystxr.classysk.api.util.ExprUtils;
+import com.novystxr.classysk.main.elements.ClassSyntax;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.Nullable;
 import org.skriptlang.skript.registration.SyntaxInfo;
 import org.skriptlang.skript.registration.SyntaxRegistry;
 
-public class EffField extends Effect {
+public class EffField extends Effect implements ClassSyntax {
 
     public static void register(SyntaxRegistry registry) {
         //noinspection ThrowableInstanceNeverThrown
@@ -58,13 +60,19 @@ public class EffField extends Effect {
         return field;
     }
 
-    public boolean parseDefault() {
+    @Override
+    public boolean parseDefaults() {
         Node node = getNode();
         SkriptLogger.setNode(node);
         if (field.defaultValue != null) {
             return field.defaultValue.parse(node);
         }
         return true;
+    }
+
+    @Override
+    public AccessModifiable getProduct() {
+        return field;
     }
 
     @Override

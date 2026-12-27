@@ -1,23 +1,14 @@
 package com.novystxr.classysk.api.methods;
 
 import com.novystxr.classysk.api.classes.ClassInstance;
-import org.bukkit.event.Event;
-import org.bukkit.event.HandlerList;
-import org.jetbrains.annotations.NotNull;
+import com.novystxr.classysk.api.classes.ClassContextEvent;
 
-public class MethodEvent extends Event {
-
-    public final ClassInstance instance;
+public class MethodEvent extends ClassContextEvent {
 
     public Object[] returnValues;
     public String[] returnKeys;
 
     public MethodEvent(ClassInstance instance) {
-        this.instance = instance;
-    }
-
-    @Override
-    public @NotNull HandlerList getHandlers() {
-        throw new IllegalStateException("This should not be called");
+        super(instance);
     }
 }

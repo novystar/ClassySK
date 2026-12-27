@@ -2,18 +2,13 @@ package com.novystxr.classysk.main.elements.classes;
 
 import ch.njol.skript.Skript;
 import ch.njol.skript.doc.*;
-import ch.njol.skript.lang.EventRestrictedSyntax;
 import ch.njol.skript.lang.Expression;
 import ch.njol.skript.lang.SkriptParser;
-import ch.njol.skript.lang.parser.ParserInstance;
 import ch.njol.skript.lang.util.SimpleExpression;
 import ch.njol.util.Kleenean;
 import ch.njol.util.coll.CollectionUtils;
-import com.novystxr.classysk.api.classes.ClassContextHolder;
-import com.novystxr.classysk.api.classes.ClassInstance;
-import com.novystxr.classysk.api.classes.SkriptClass;
-import com.novystxr.classysk.api.methods.MethodEvent;
-import com.novystxr.classysk.api.methods.SkriptMethod;
+import com.novystxr.classysk.api.classes.*;
+import com.novystxr.classysk.main.elements.ClassSyntax;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.Nullable;
 import org.skriptlang.skript.registration.DefaultSyntaxInfos;
@@ -33,7 +28,7 @@ import org.skriptlang.skript.registration.SyntaxRegistry;
     \t\tadd 1 to self::counter
     """)
 @Since("1.0.0")
-public class ExprSelf extends SimpleExpression<Object> implements EventRestrictedSyntax, ClassContextHolder {
+public class ExprSelf extends SimpleExpression<Object> implements ClassContextHolder {
     public static void register(SyntaxRegistry registry) {
         registry.register(
             SyntaxRegistry.EXPRESSION,
@@ -44,26 +39,30 @@ public class ExprSelf extends SimpleExpression<Object> implements EventRestricte
         );
     }
 
-    private SkriptClass skriptClass;
+    private SkriptClass contextClass;
 
     @Override
     public boolean init(Expression<?>[] expressions, int matchedPattern, Kleenean isDelayed, SkriptParser.ParseResult parseResult) {
-        ParserInstance parser = getParser();
+        ClassContextData data = getParser().getData(ClassContextData.class);
 
-        this.skriptClass = SkriptMethod.getContextClass(parser);
-        SkriptMethod method = SkriptMethod.getContextMethod(parser);
+        contextClass = data.contextClass;
+        ClassSyntax method = data.contextSyntax;
 
-        if (method != null && method.isStatic()) {
-            Skript.error("This expression can't be used from a static context");
+        if (contextClass == null) {
+            Skript.error("'%s' can only be used inside a class", toString(null, false));
             return false;
         }
-        return skriptClass != null;
+        if (method != null && method.isStatic()) {
+            Skript.error("'%s' can't be used from a static context", toString(null, false));
+            return false;
+        }
+        return true;
     }
 
     @Override
     protected ClassInstance @Nullable [] get(Event event) {
-        if (event instanceof MethodEvent methodEvent) {
-            ClassInstance instance = methodEvent.instance;
+        if (event instanceof ClassContextEvent e) {
+            ClassInstance instance = e.instance;
             if (instance == null) return null;
 
             return CollectionUtils.array(instance);
@@ -73,7 +72,7 @@ public class ExprSelf extends SimpleExpression<Object> implements EventRestricte
 
     @Override
     public SkriptClass getContextClass() {
-        return skriptClass;
+        return contextClass;
     }
 
     @Override
@@ -83,16 +82,11 @@ public class ExprSelf extends SimpleExpression<Object> implements EventRestricte
 
     @Override
     public Class<? extends ClassInstance> getReturnType() {
-        return skriptClass.getSubclass();
+        return contextClass.getSubclass();
     }
 
     @Override
     public String toString(@Nullable Event event, boolean debug) {
         return "self";
-    }
-
-    @Override
-    public Class<? extends Event>[] supportedEvents() {
-        return CollectionUtils.array(MethodEvent.class);
     }
 }

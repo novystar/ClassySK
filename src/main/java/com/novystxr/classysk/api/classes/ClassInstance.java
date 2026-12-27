@@ -7,6 +7,7 @@ import com.novystxr.classysk.api.assignability.SubclassManager;
 import com.novystxr.classysk.api.assignability.TypedInstanceWrapper;
 import com.novystxr.classysk.api.fields.FieldHolder;
 import com.novystxr.classysk.api.fields.SkriptField;
+import org.bukkit.event.Event;
 import org.jetbrains.annotations.Nullable;
 
 public class ClassInstance implements FieldHolder, AssignabilityBridge {
@@ -42,10 +43,16 @@ public class ClassInstance implements FieldHolder, AssignabilityBridge {
 
     @Override
     public void setDefaults() {
+        Event event = new ClassContextEvent(this);
         getParent().inheritanceStream().forEach(target -> target.fields.values().stream()
             .filter(field -> !field.isStatic() && !fieldExists(field.name))
-            .forEach(field -> resetField(field.name))
+            .forEach(field -> resetField(field.name, event))
         );
+    }
+
+    @Override
+    public void resetField(String fieldName) {
+        resetField(fieldName, new ClassContextEvent(this));
     }
 
     @Override

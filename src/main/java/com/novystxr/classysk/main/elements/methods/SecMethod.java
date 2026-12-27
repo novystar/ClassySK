@@ -9,6 +9,7 @@ import ch.njol.skript.log.SkriptLogger;
 import ch.njol.skript.util.ClassInfoReference;
 import ch.njol.util.Kleenean;
 import com.novystxr.classysk.Classysk;
+import com.novystxr.classysk.api.AccessModifiable;
 import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.methods.MethodEvent;
 import com.novystxr.classysk.api.methods.MethodParser;
@@ -18,6 +19,7 @@ import com.novystxr.classysk.api.classes.SkriptClass;
 import com.novystxr.classysk.api.util.DefaultValue;
 import com.novystxr.classysk.api.util.StringUtils;
 import com.novystxr.classysk.api.util.ExprUtils;
+import com.novystxr.classysk.main.elements.ClassSyntax;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.Nullable;
 import org.skriptlang.skript.registration.SyntaxInfo;
@@ -53,7 +55,7 @@ import java.util.*;
     set {_player} to {_myClass}::getPlayer()
     """)
 @Since("1.0.0")
-public class SecMethod extends EffectSection implements ReturnHandler<Object> {
+public class SecMethod extends EffectSection implements ClassSyntax, ReturnHandler<Object> {
 
     public static void register(SyntaxRegistry registry) {
         //noinspection ThrowableInstanceNeverThrown
@@ -126,6 +128,7 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
         return true;
     }
 
+    @Override
     public boolean parseDefaults() {
         SkriptLogger.setNode(getNode());
         for (MethodArgument arg : result.arguments) {
@@ -135,6 +138,11 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
             }
         }
         return true;
+    }
+
+    @Override
+    public AccessModifiable getProduct() {
+        return result;
     }
 
     public boolean register(SkriptClass contextClass) {

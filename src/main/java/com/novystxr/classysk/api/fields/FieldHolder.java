@@ -1,18 +1,19 @@
 package com.novystxr.classysk.api.fields;
 
 import ch.njol.skript.SkriptConfig;
+import ch.njol.skript.lang.util.ContextlessEvent;
 import com.novystxr.classysk.api.util.ConverterUtils;
 import com.novystxr.classysk.api.util.DefaultValue;
 import org.apache.commons.lang3.ArrayUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.skriptlang.skript.lang.converter.Converters;
 
 import java.util.*;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 public interface FieldHolder {
 
@@ -60,6 +61,10 @@ public interface FieldHolder {
     }
 
     default void resetField(String fieldName) {
+        resetField(fieldName, ContextlessEvent.get());
+    }
+
+    default void resetField(String fieldName, Event event) {
         removeField(fieldName);
 
         SkriptField field = getField(fieldName);
@@ -67,7 +72,7 @@ public interface FieldHolder {
 
         DefaultValue<?> defaultValue = field.defaultValue;
         if (defaultValue != null) {
-            Object[] convertedValue = Converters.convert(defaultValue.getArray(), field.type());
+            Object[] convertedValue = Converters.convert(defaultValue.getArray(event), field.type());
             if (convertedValue.length == 0) return;
 
             fieldValues().put(fieldName, convertedValue);

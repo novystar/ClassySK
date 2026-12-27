@@ -13,8 +13,10 @@ import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.classes.SkriptClass;
 import com.novystxr.classysk.api.classes.ClassManager;
 import com.novystxr.classysk.api.methods.SkriptMethod;
+import com.novystxr.classysk.api.classes.ClassContextData;
 import com.novystxr.classysk.api.util.ParserUtils;
 import com.novystxr.classysk.api.util.StringUtils;
+import com.novystxr.classysk.main.elements.ClassSyntax;
 import com.novystxr.classysk.main.elements.fields.EffField;
 import com.novystxr.classysk.main.elements.methods.SecMethod;
 import org.bukkit.event.Event;
@@ -64,9 +66,7 @@ public class StructClass extends Structure {
         );
     }
 
-    private final List<SecMethod> methodSyntaxes = new ArrayList<>();
-    private final List<EffField> fieldSyntaxes = new ArrayList<>();
-
+    private final List<ClassSyntax> syntaxes = new ArrayList<>();
     private SkriptClass newClass;
 
     private String name;
@@ -108,7 +108,7 @@ public class StructClass extends Structure {
             if (element instanceof EffField effField) {
                 String fieldName = effField.name;
                 if (newClass.fields.putIfAbsent(fieldName, effField.withOrigin(name)) == null) {
-                    fieldSyntaxes.add(effField);
+                    syntaxes.add(effField);
                 } else {
                     Skript.error("Field named '"+fieldName+"' already exists in this class");
                     return unregister();
@@ -123,7 +123,7 @@ public class StructClass extends Structure {
                     return unregister();
                 }
                 if (secMethod.register(newClass)) {
-                    methodSyntaxes.add(secMethod);
+                    syntaxes.add(secMethod);
                 } else {
                     Skript.error("Method with that signature already exists in this class");
                     return unregister();
@@ -152,26 +152,30 @@ public class StructClass extends Structure {
 
     @Override
     public boolean load() {
+        ClassContextData data = getParser().getData(ClassContextData.class);
+        data.contextClass = newClass;
+
         // parse defaults after all classes are registered
-        for (EffField field : fieldSyntaxes) {
-            if (!field.parseDefault())
+        for (ClassSyntax syntax : syntaxes) {
+            data.contextSyntax = syntax;
+            if (!syntax.parseDefaults())
                 return unregister();
         }
-        for (SecMethod method : methodSyntaxes) {
-            if (!method.parseDefaults())
-                return unregister();
-        }
-        SkriptLogger.setNode(node);
         SkriptClass target = newClass.getExtends();
         if (target != null && !validateOverrides(target)) {
             return unregister();
         }
-        for (SecMethod method : methodSyntaxes) {
-            method.loadTrigger();
+        // load method code
+        for (ClassSyntax syntax : syntaxes) {
+            if (syntax instanceof SecMethod method) {
+                data.contextSyntax = syntax;
+                method.loadTrigger();
+            }
         }
+        data.clear();
+
         ClassManager.revalidateFields(newClass);
-        fieldSyntaxes.clear();
-        methodSyntaxes.clear();
+        syntaxes.clear();
         return true;
     }
 
@@ -186,32 +190,30 @@ public class StructClass extends Structure {
     }
 
     private boolean validateOverrides(@NotNull SkriptClass target) {
-        for (EffField field : fieldSyntaxes) {
-            SkriptLogger.setNode(field.getNode());
+        List<SkriptMethod> abstractMethods = target.methodRegistry.getAbstract();
+        for (ClassSyntax syntax : syntaxes) {
+            SkriptLogger.setNode(syntax.getNode());
 
-            if (target.fieldExists(field.name)) {
+            if (syntax instanceof EffField field && target.fieldExists(field.name)) {
                 Skript.error("Field names must be unique to any super classes.");
                 return false;
             }
-        }
-        List<SkriptMethod> abstractMethods = target.methodRegistry.getAbstract();
-        for (SecMethod methodSyntax : methodSyntaxes) {
-            SkriptLogger.setNode(methodSyntax.getNode());
+            if (syntax instanceof SecMethod methodSyntax) {
+                SkriptMethod method = methodSyntax.result;
+                SkriptMethod overridden = target.getExactMethod(method.identifier);
 
-            SkriptMethod method = methodSyntax.result;
-            SkriptMethod overridden = target.getExactMethod(method.identifier);
+                if (overridden == null) {
+                    if (method.hasModifier(Modifier.OVERRIDE)) {
+                        Skript.error("This method does not override any from it's extending class");
+                        return false;
+                    }
+                    continue;
+                }
+                abstractMethods.remove(overridden);
 
-            if (overridden == null) {
-                if (method.hasModifier(Modifier.OVERRIDE)) {
-                    Skript.error("This method does not override any from it's extending class");
+                if (!method.validateOverride(overridden)) {
                     return false;
                 }
-                continue;
-            }
-            abstractMethods.remove(overridden);
-
-            if (!method.validateOverride(overridden)) {
-                return false;
             }
         }
         SkriptLogger.setNode(node);
