@@ -71,7 +71,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
             Skript.error("Class '%s' does not exist", StringUtils.titleCase(name));
             return false;
         }
-        SkriptClass contextClass = SkriptMethod.getContextClass(getParser());
+        SkriptClass contextClass = ClassContextData.get().contextClass;
         SkriptClass anonymous = null;
 
         List<SecMethod> methods = new ArrayList<>();

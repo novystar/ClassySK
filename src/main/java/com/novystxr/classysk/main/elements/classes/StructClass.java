@@ -152,7 +152,7 @@ public class StructClass extends Structure {
 
     @Override
     public boolean load() {
-        ClassContextData data = getParser().getData(ClassContextData.class);
+        ClassContextData data = ClassContextData.get();
         data.contextClass = newClass;
 
         // parse defaults after all classes are registered
@@ -169,6 +169,7 @@ public class StructClass extends Structure {
         for (ClassSyntax syntax : syntaxes) {
             if (syntax instanceof SecMethod method) {
                 data.contextSyntax = syntax;
+                data.contextClass = newClass;
                 method.loadTrigger();
             }
         }

@@ -43,7 +43,7 @@ public class ExprSelf extends SimpleExpression<Object> implements ClassContextHo
 
     @Override
     public boolean init(Expression<?>[] expressions, int matchedPattern, Kleenean isDelayed, SkriptParser.ParseResult parseResult) {
-        ClassContextData data = getParser().getData(ClassContextData.class);
+        ClassContextData data = ClassContextData.get();
 
         contextClass = data.contextClass;
         ClassSyntax method = data.contextSyntax;
