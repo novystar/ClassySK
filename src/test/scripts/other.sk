@@ -39,7 +39,7 @@ class ContextRegression:
 test "ClassySK - Self reference and context validation for default values"
     set {_test} to new ContextRegression
 
-    assert Test::Instance is set
+    assert ContextRegression::Instance is set
     assert {_test}::two is 2
     assert {_test}::getTwo() is 2
     assert {_test}::getTwoViaDefault() is 2
