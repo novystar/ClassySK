@@ -7,13 +7,9 @@ import com.novystxr.classysk.main.elements.methods.SecMethod;
 import org.jetbrains.annotations.Nullable;
 
 public class ClassContextData extends ParserInstance.Data {
-
     public static ClassContextData get() {
-        return get(ParserInstance.get());
-    }
-
-    public static ClassContextData get(ParserInstance parser) {
-        ClassContextData data = ParserInstance.get().getData(ClassContextData.class);
+        ParserInstance parser = ParserInstance.get();
+        ClassContextData data = parser.getData(ClassContextData.class);
 
         if (parser.getCurrentStructure() instanceof SectionSkriptEvent ske && ske.getSection() instanceof SecMethod method) {
             data.contextClass = method.contextClass;
