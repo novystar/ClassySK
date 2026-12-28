@@ -2,7 +2,6 @@ package com.novystxr.classysk.api.methods;
 
 import ch.njol.skript.Skript;
 import ch.njol.skript.lang.*;
-import ch.njol.skript.lang.parser.ParserInstance;
 import ch.njol.skript.variables.Variables;
 import com.novystxr.classysk.api.AccessModifiable;
 import com.novystxr.classysk.api.Modifier;
@@ -10,7 +9,6 @@ import com.novystxr.classysk.api.classes.ClassManager;
 import com.novystxr.classysk.api.classes.SkriptClass;
 import com.novystxr.classysk.api.methods.MethodRegistry.MethodIdentifier;
 import com.novystxr.classysk.api.util.DefaultValue;
-import com.novystxr.classysk.main.elements.methods.SecMethod;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -71,19 +69,19 @@ public class SkriptMethod implements AccessModifiable {
         for (int i = 0; i < args.length; i++) {
             MethodArgument arg = this.arguments[i];
             Expression<?> expr = args[i];
-            String key = arg.name;
 
+            Event event = expr instanceof DefaultValue<?> ? methodEvent : contextEvent;
             if (arg.isPlural) {
-                Object[] values = expr.getArray(contextEvent);
+                Object[] values = expr.getArray(event);
                 String[] keys = KeyProviderExpression.areKeysRecommended(expr) ?
-                    ((KeyProviderExpression<?>) expr).getArrayKeys(contextEvent) : null;
+                    ((KeyProviderExpression<?>) expr).getArrayKeys(event) : null;
                 KeyedValue<?>[] keyedValues = KeyedValue.zip(values, keys);
 
                 for (KeyedValue<?> keyedValue : keyedValues) {
-                    Variables.setVariable(key+"::"+keyedValue.key(), keyedValue.value(), methodEvent, true);
+                    Variables.setVariable(arg.name+"::"+keyedValue.key(), keyedValue.value(), methodEvent, true);
                 }
             } else {
-                Variables.setVariable(key, expr.getSingle(contextEvent), methodEvent, true);
+                Variables.setVariable(arg.name, expr.getSingle(event), methodEvent, true);
             }
         }
         trigger.execute(methodEvent);
@@ -128,25 +126,6 @@ public class SkriptMethod implements AccessModifiable {
     public boolean isPlural() { return isPlural; }
     @Override
     public Class<?> type() { return type; }
-
-    public static SecMethod getMethodSection(ParserInstance parser) {
-        if (parser.getCurrentStructure() instanceof  SectionSkriptEvent sectionSkriptEvent) {
-            if (sectionSkriptEvent.getSection() instanceof SecMethod secMethod) {
-                return secMethod;
-            }
-        }
-        return null;
-    }
-
-    public static SkriptMethod getContextMethod(ParserInstance parser) {
-        SecMethod secMethod = getMethodSection(parser);
-        return secMethod == null ? null : secMethod.result;
-    }
-
-    public static SkriptClass getContextClass(ParserInstance parser) {
-        SecMethod secMethod = getMethodSection(parser);
-        return secMethod == null ? null : secMethod.contextClass;
-    }
 
     public record MethodReference(SkriptMethod method, Expression<?>[] args) implements AccessModifiable {
         @Override
