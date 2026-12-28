@@ -12,10 +12,10 @@ test "ClassySK - Should not be registered":
 
 class ContextRegression:
 
-    public static const Instance: Test instance = Test::new()
+    public static const Instance: ContextRegression instance = ContextRegression::new()
 
-    private static new() :: Test instance:
-        return new Test
+    private static new() :: ContextRegression instance:
+        return new ContextRegression
 
     private three() :: integer:
         return self::two + 1
