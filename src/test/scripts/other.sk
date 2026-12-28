@@ -36,7 +36,7 @@ class ContextRegression:
         set {_two} to self::two
         return {_two}
 
-test "ClassySK - Self reference and context validation for default values"
+test "ClassySK - Self reference and context validation for default values":
     set {_test} to new ContextRegression
 
     assert ContextRegression::Instance is set
