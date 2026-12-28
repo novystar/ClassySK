@@ -22,10 +22,9 @@ public class Classysk extends JavaPlugin {
     @Override
     public void onEnable() {
         Variables.yggdrasil.registerSingleClass(SerializableField.class, "SerializableField");
-        SkriptAddon addon = Skript.instance().registerAddon(Classysk.class, "ClassySK");
-
         ParserInstance.registerData(ClassContextData.class, ClassContextData::new);
 
+        SkriptAddon addon = Skript.instance().registerAddon(Classysk.class, "ClassySK");
         addon.localizer().setSourceDirectories("lang", null);
         addon.loadModules(new MainModule());
 
