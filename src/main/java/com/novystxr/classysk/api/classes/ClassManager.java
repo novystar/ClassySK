@@ -20,6 +20,11 @@ public class ClassManager {
         return instance;
     }
 
+    /**
+     * Handles static fields on a given class between reloads
+     *
+     * @param clazz The target class
+     */
     public static void revalidateStaticFields(ClassIdentity clazz) {
         for (String fieldName : clazz.activeFieldNames()) {
             SkriptField field = clazz.getField(fieldName);
@@ -33,6 +38,10 @@ public class ClassManager {
         clazz.setDefaults();
     }
 
+    /**
+     * Handles fields on all tracked instances of a given class between reloads
+     * @param clazz The target class
+     */
     public static void revalidateInstanceFields(ClassIdentity clazz) {
         // attempt to convert fields to the new class
         for (ClassInstance instance : clazz.instances()) {
@@ -49,23 +58,51 @@ public class ClassManager {
         }
     }
 
+    /**
+     * Creates the converters necessary for implicit casting behavior.
+     * <br> <br>
+     * Registers converters from the {@link AssignabilityBridge bridge type}
+     * of 'clazz' to that of every class in the inheritance stream.
+     * <br> <br>
+     * Each converter wraps the instance with a {@link com.novystxr.classysk.api.assignability.TypedInstanceWrapper wrapper type}
+     * which is assignable to resulting bridge type.
+     *
+     * @param clazz The target class
+     */
     public static void createWrapperConverters(ClassIdentity clazz) {
         Class<? extends AssignabilityBridge> bridgeType = clazz.getSubInterface();
         clazz.inheritanceStream().skip(1).forEach(target ->
-            ReflectUtils.registerConverter(bridgeType, target.getSubInterface(), i -> i.wrap(target.name))
+            ReflectUtils.registerConverter(bridgeType, target.getSubInterface(),
+                i -> i.wrap(target.name))
         );
     }
 
-    public static void registerClass(ClassIdentity skriptClass) {
-        String name = skriptClass.name;
-        classes.put(name, skriptClass);
+    /**
+     * Registers a new class to the class manager, creating a corresponding {@link SubClassInfo ClassInfo} if one does not exist yet.
+     * <br> <br>
+     * Makes a new converter from the {@link AssignabilityBridge bridge type} of this class to {@link ClassInstance} allowing instances to be unwrapped.
+     * This converter should *never* be removed, or wrapped instances could become stuck and unusable.
+     * <br> <br>
+     * Implicit casting converters should be created later on, after all classes have been registered using {@link ClassManager#createWrapperConverters(ClassIdentity)}
+     *
+     * @param clazz The class to register
+     */
+    public static void registerClass(ClassIdentity clazz) {
+        String name = clazz.name;
+        classes.put(name, clazz);
 
-        Class<? extends AssignabilityBridge> bridgeClass = skriptClass.getSubInterface();
+        Class<? extends AssignabilityBridge> bridgeClass = clazz.getSubInterface();
         ReflectUtils.registerClassInfo(name, bridgeClass);
         ReflectUtils.registerConverter(bridgeClass, ClassInstance.class, AssignabilityBridge::unwrap);
     }
 
 
+    /**
+     * Unregisters a class from the class manager.
+     * All implicit wrapper converters from the {@link AssignabilityBridge bridge type} of this class are removed.
+     *
+     * @param name Name of the class to unregister
+     */
     public static void unregisterClass(String name) {
         classes.remove(name);
 
@@ -78,18 +115,32 @@ public class ClassManager {
         return classes.get(name);
     }
 
+    /**
+     * Gets a class of the specified class type.
+     * If the class exists but isn't the correct type this method will return null.
+     *
+     * @param name Name of the class to get
+     * @param type The class-type to compare against
+     */
     @SuppressWarnings("unchecked")
-    public static <T extends ClassIdentity> T getClass(String name, Class<T> clazz) {
+    public static <T extends ClassIdentity> T getClass(String name, Class<T> type) {
         ClassIdentity identity = getClass(name);
-        return clazz.isInstance(identity) ? (T) identity : null;
+        return type.isInstance(identity) ? (T) identity : null;
     }
 
     public static boolean classExists(String name) {
         return classes.containsKey(name);
     }
 
-    public static <T extends ClassIdentity> boolean classExists(String name, Class<T> clazz) {
-        return clazz.isInstance(getClass(name));
+    /**
+     * Checks if a class of the specified class type exists.
+     * If the class exists but isn't the correct type this method will return false.
+     *
+     * @param name Name of the class to get
+     * @param type The class-type to compare against
+     */
+    public static <T extends ClassIdentity> boolean classExists(String name, Class<T> type) {
+        return type.isInstance(getClass(name));
     }
 
     public static Collection<ClassIdentity> getClasses() {
