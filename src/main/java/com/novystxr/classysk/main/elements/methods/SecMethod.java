@@ -71,7 +71,7 @@ public class SecMethod extends EffectSection implements ClassSyntax<SkriptMethod
         .build();
 
     public static SyntaxInfo<SecMethod> INTERFACE_INFO = SyntaxInfo.builder(SecMethod.class)
-        .addPattern("[public] [:default|:static|abstract] <"+ Classysk.NAME_PATTERN +">\\([<.+>]\\) [(\\:\\:|returns|->) %-*classinfo%]")
+        .addPattern("[public] [:default|:static|abstract] [:final] <"+ Classysk.NAME_PATTERN +">\\([<.+>]\\) [(\\:\\:|returns|->) %-*classinfo%]")
         .supplier(SecMethod::new)
         .build();
 
