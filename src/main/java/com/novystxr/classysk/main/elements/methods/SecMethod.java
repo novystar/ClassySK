@@ -5,7 +5,6 @@ import ch.njol.skript.config.SectionNode;
 import ch.njol.skript.doc.*;
 import ch.njol.skript.lang.*;
 import ch.njol.skript.lang.SkriptParser.ParseResult;
-import ch.njol.skript.log.SkriptLogger;
 import ch.njol.skript.util.ClassInfoReference;
 import ch.njol.util.Kleenean;
 import com.novystxr.classysk.Classysk;
@@ -17,6 +16,7 @@ import com.novystxr.classysk.api.methods.SkriptMethod;
 import com.novystxr.classysk.api.methods.SkriptMethod.MethodArgument;
 import com.novystxr.classysk.api.util.DefaultValue;
 import com.novystxr.classysk.api.util.ExprUtils;
+import com.novystxr.classysk.main.elements.ClassSyntax;
 import com.novystxr.classysk.api.util.StringUtils;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.Nullable;
@@ -56,7 +56,7 @@ import static ch.njol.util.coll.CollectionUtils.array;
     set {_player} to {_myClass}::getPlayer()
     """)
 @Since("1.0.0")
-public class SecMethod extends EffectSection implements ReturnHandler<Object> {
+public class SecMethod extends EffectSection implements ClassSyntax<SkriptMethod>, ReturnHandler<Object> {
 
     public static void register(SyntaxRegistry registry) {
         //noinspection ThrowableInstanceNeverThrown
@@ -138,8 +138,8 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
         return true;
     }
 
+    @Override
     public boolean parseDefaults() {
-        SkriptLogger.setNode(getNode());
         for (MethodArgument arg : method.arguments) {
             DefaultValue<?> defaultValue = arg.defaultValue();
             if (defaultValue != null && !defaultValue.parse()) {
@@ -149,8 +149,14 @@ public class SecMethod extends EffectSection implements ReturnHandler<Object> {
         return true;
     }
 
-    public SkriptMethod forClass(ClassIdentity contextClass) {
-        this.contextClass = contextClass;
+    @Override
+    public SkriptMethod getProduct() {
+        return method;
+    }
+
+    @Override
+    public SkriptMethod getProductForClass(ClassIdentity clazz) {
+        this.contextClass = clazz;
         if (method.origin == null) method.origin = contextClass.getName();
         return method;
     }

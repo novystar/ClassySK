@@ -6,6 +6,7 @@ import ch.njol.skript.lang.Expression;
 import ch.njol.skript.lang.SkriptParser.ParseResult;
 import ch.njol.util.Kleenean;
 import com.novystxr.classysk.Classysk;
+import com.novystxr.classysk.api.classes.ClassContextData;
 import com.novystxr.classysk.api.classes.ClassInstance;
 import com.novystxr.classysk.api.classes.ClassManager;
 import com.novystxr.classysk.api.classes.ClassIdentity;
@@ -13,7 +14,6 @@ import com.novystxr.classysk.api.methods.MethodEvent;
 import com.novystxr.classysk.api.methods.MethodParser;
 import com.novystxr.classysk.api.methods.MethodParser.ParsedMethodReference;
 import com.novystxr.classysk.api.methods.MethodValidator;
-import com.novystxr.classysk.api.methods.SkriptMethod;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.Nullable;
 import org.skriptlang.skript.registration.SyntaxInfo;
@@ -41,7 +41,7 @@ public class EffMethodCall extends Effect {
     @SuppressWarnings("unchecked")
     public boolean init(Expression<?>[] exprs, int pattern, Kleenean isDelayed, ParseResult result) {
         isStatic = pattern == 1;
-        ClassIdentity contextClass = SkriptMethod.getContextClass(getParser());
+        ClassIdentity contextClass = ClassContextData.get().contextClass;
 
         String methodName = getConfigLowerCase(result.regexes.get(pattern));
         String args = result.regexes.size() > pattern + 1

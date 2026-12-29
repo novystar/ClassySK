@@ -11,13 +11,13 @@ import ch.njol.skript.lang.util.SimpleExpression;
 import ch.njol.util.Kleenean;
 import com.novystxr.classysk.Classysk;
 import com.novystxr.classysk.api.Validator;
+import com.novystxr.classysk.api.classes.ClassContextData;
 import com.novystxr.classysk.api.fields.FieldHolder;
 import com.novystxr.classysk.api.classes.ClassInstance;
 import com.novystxr.classysk.api.classes.ClassManager;
 import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.fields.FieldValidator;
 import com.novystxr.classysk.api.fields.SkriptField;
-import com.novystxr.classysk.api.methods.SkriptMethod;
 import com.novystxr.classysk.api.util.ConverterUtils;
 import com.novystxr.classysk.api.util.ExprUtils;
 import org.apache.commons.lang3.ArrayUtils;
@@ -62,7 +62,7 @@ public class ExprFieldAccess extends SimpleExpression<Object> implements KeyProv
     @SuppressWarnings("unchecked")
     public boolean init(Expression<?>[] exprs, int pattern, Kleenean isDelayed, ParseResult result) {
         isStatic = pattern == 1;
-        ClassIdentity contextClass = SkriptMethod.getContextClass(getParser());
+        ClassIdentity contextClass = ClassContextData.get().contextClass;
         fieldName = getConfigLowerCase(result.regexes.get(pattern));
 
         validator = new FieldValidator(getErrorSource(), contextClass, fieldName, isStatic, true);

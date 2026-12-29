@@ -8,14 +8,18 @@ import ch.njol.skript.doc.Name;
 import ch.njol.skript.doc.Since;
 import ch.njol.skript.lang.Literal;
 import ch.njol.skript.lang.SkriptParser.ParseResult;
+import ch.njol.skript.lang.SyntaxElement;
 import ch.njol.skript.log.SkriptLogger;
 import com.novystxr.classysk.api.Modifier;
+import com.novystxr.classysk.api.classes.ClassContextData;
 import com.novystxr.classysk.api.classes.ClassManager;
 import com.novystxr.classysk.api.classes.SkriptClass;
 import com.novystxr.classysk.api.classes.SkriptInterface;
+import com.novystxr.classysk.api.fields.SkriptField;
 import com.novystxr.classysk.api.methods.SkriptMethod;
 import com.novystxr.classysk.api.util.ParserUtils;
 import com.novystxr.classysk.api.util.StringUtils;
+import com.novystxr.classysk.main.elements.ClassSyntax;
 import com.novystxr.classysk.main.elements.StructClassIdentity;
 import com.novystxr.classysk.main.elements.fields.EffField;
 import com.novystxr.classysk.main.elements.methods.SecMethod;
@@ -57,7 +61,7 @@ import static com.novystxr.classysk.api.util.StringUtils.titleCase;
     \t\treturn 1 + floor(self::xp / PlayerStats::levelXP)
     """)
 @Since("1.0.0")
-public class StructClass extends StructClassIdentity {
+public class StructClass extends StructClassIdentity<SkriptClass> {
     public static void register(SyntaxRegistry registry) {
         registry.register(
             SyntaxRegistry.STRUCTURE,
@@ -73,8 +77,6 @@ public class StructClass extends StructClassIdentity {
     public Priority getPriority() {
         return new Priority(100);
     }
-
-    private SkriptClass product;
 
     private String extend;
     private String[] implement;
@@ -97,27 +99,26 @@ public class StructClass extends StructClassIdentity {
 
     @Override
     public boolean preLoad() {
-        if (product.inheritanceStream().skip(1).anyMatch(c -> c == product)) {
+        // prevent the server from exploding
+        if (product.inheritanceStream().skip(1).anyMatch(product::equals)) {
             Skript.error("Cyclic inheritance is not allowed. (feeding back into itself)");
             return unregister();
         }
-
-        for (Node node : node) {
-            var element = ParserUtils.parseNodeAsInfos(node, "Could not recognize entry: "+node.getKey(), EffField.INFO, SecMethod.INFO);
-            if (element == null) return unregister();
+        for (Node node : node) { // field and method parsing / registration
+            SyntaxElement element = ParserUtils.parseNodeAsInfos(node, "Could not recognize entry: "+node.getKey(), EffField.INFO, SecMethod.INFO);
+            if (element == null) unregister();
 
             if (element instanceof EffField fieldSyntax) {
                 String fieldName = fieldSyntax.name;
 
-                if (!product.registerField(fieldSyntax.withOrigin(name))) {
+                if (!product.registerField(fieldSyntax.getProductForClass(product))) {
                     Skript.error("Field named '%s' already exists in this class", fieldName);
                     return unregister();
                 }
-                fieldSyntaxes.add(fieldSyntax);
-
+                syntaxes.add(fieldSyntax);
             } else if (element instanceof SecMethod methodSyntax) {
+                SkriptMethod method = methodSyntax.getProductForClass(product);
 
-                SkriptMethod method = methodSyntax.forClass(product);
                 if (!methodSyntax.validateModifiers()) {
                     return unregister();
                 }
@@ -133,10 +134,10 @@ public class StructClass extends StructClassIdentity {
                     Skript.error("Method '%s' already exists in this class", method);
                     return unregister();
                 }
-                methodSyntaxes.add(methodSyntax);
+                syntaxes.add(methodSyntax);
             }
         }
-
+        // validate extends identity
         if (extend != null) {
             SkriptClass target = ClassManager.getClass(extend, SkriptClass.class);
             if (target == null) {
@@ -152,7 +153,7 @@ public class StructClass extends StructClassIdentity {
                 return unregister();
             }
         }
-
+        // validate implements identity
         Set<String> interfaces = new HashSet<>();
         for (String impl : implement) {
             if (!ClassManager.classExists(impl, SkriptInterface.class)) {
@@ -170,70 +171,70 @@ public class StructClass extends StructClassIdentity {
 
     @Override
     public boolean load() {
-        if (!checkMethodConflicts())
-            return unregister();
-        if (!validateOverrides())
-            return unregister();
-        if (!checkFieldDuplicates(product.getExtends()))
-            return unregister();
-        if (!parseDefaults())
-            return unregister();
+        ClassContextData data = ClassContextData.get();
+        data.contextClass = product;
 
+        // check for interface method conflicts
+        for (SkriptInterface target : product.getImplements()) {
+            for (SkriptMethod method : target.methodRegistry().getMethods()) {
+                SkriptMethod duplicate = product.getExactMethod(method.identifier, 1);
+                if (duplicate != null && duplicate != method) {
+                    Skript.error("Method '%s' conflicted with '%s'", method, titleCase(duplicate.origin));
+                    return unregister();
+                }
+            }
+        }
+        // collect methods to implement, on abstract class none are required
+        Collection<SkriptMethod> toImplement =
+            product.hasModifier(Modifier.ABSTRACT) ? List.of() : product.getMethodsToImplement(1);
+
+        SkriptClass extend = product.getExtends();
+        for (ClassSyntax<?> syntax : syntaxes) {
+            SkriptLogger.setNode(syntax.getNode());
+            data.contextSyntax = syntax;
+
+            // finally parse default values
+            if (!syntax.parseDefaults()) return false;
+
+            // check for field conflicts over single inheritance
+            if (extend != null && syntax instanceof EffField fieldSyntax) {
+                SkriptField field = extend.getField(fieldSyntax.name);
+                if (field != null) {
+                    Skript.error("Field '%s' already exists on class '%s'", field.name, titleCase(field.origin));
+                    return unregister();
+                }
+            }
+            // load code and validate method overrides
+            if (syntax instanceof SecMethod methodSyntax) {
+                methodSyntax.loadTrigger();
+                SkriptMethod method = methodSyntax.method;
+
+                SkriptMethod overridden = product.getExactMethod(method.identifier, 1);
+                if (overridden == null) {
+                    if (method.hasModifier(Modifier.OVERRIDE)) {
+                        Skript.error("%s does not override a method from an interface or super class", method);
+                        return unregister();
+                    }
+                } else {
+                    if (!method.validateOverride(overridden)) return unregister();
+                    toImplement.remove(overridden);
+                }
+            }
+        }
+        SkriptLogger.setNode(node);
+        if (!toImplement.isEmpty()) {
+            Skript.error("The following abstract methods were not implemented: %s", StringUtils.formatList(toImplement));
+            return unregister();
+        }
         ClassManager.revalidateStaticFields(product);
         ClassManager.revalidateInstanceFields(product);
 
-        methodSyntaxes.forEach(SecMethod::loadTrigger);
-        fieldSyntaxes.clear();
-        methodSyntaxes.clear();
+        data.clear(); syntaxes.clear();
         return true;
     }
 
     @Override
     public String toString(Event event, boolean debug) {
         return "class "+name;
-    }
-
-    private boolean checkMethodConflicts() {
-        for (SkriptInterface target : product.getImplements()) {
-            for (SkriptMethod method : target.methodRegistry().getMethods()) {
-                SkriptMethod duplicate = product.getExactMethod(method.identifier, 1);
-                if (duplicate != null && duplicate != method) {
-                    Skript.error("Method '%s' conflicted with '%s'", method, titleCase(duplicate.origin));
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    private boolean validateOverrides() {
-        Collection<SkriptMethod> toImplement = // collect methods to implement, on abstract class none are required
-            product.hasModifier(Modifier.ABSTRACT) ? List.of() : product.getMethodsToImplement(1);
-
-        for (SecMethod methodSyntax : methodSyntaxes) {
-            SkriptLogger.setNode(methodSyntax.getNode());
-
-            SkriptMethod method = methodSyntax.method;
-            SkriptMethod overridden = product.getExactMethod(method.identifier, 1);
-
-            if (overridden == null) {
-                if (method.hasModifier(Modifier.OVERRIDE)) {
-                    Skript.error("%s does not override a method from an interface or super class", method);
-                    return false;
-                }
-                continue;
-            }
-            toImplement.remove(overridden);
-
-            if (!method.validateOverride(overridden)) {
-                return false;
-            }
-        }
-        SkriptLogger.setNode(node);
-        if (!toImplement.isEmpty()) {
-            Skript.error("The following abstract methods were not implemented: %s", StringUtils.formatList(toImplement));
-            return false;
-        }
-        return true;
     }
 }

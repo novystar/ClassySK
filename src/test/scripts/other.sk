@@ -9,3 +9,40 @@ test "ClassySK - Should not be registered":
 		public myField: integer = 1
 
 	assert last parse logs is set
+
+class ContextRegression:
+
+    public static const Instance: ContextRegression instance = ContextRegression::new()
+
+    private static new() :: ContextRegression instance:
+        return new ContextRegression
+
+    private three() :: integer:
+        return self::two + 1
+
+    public two: integer = self::one + 1
+    private one: integer = 1
+
+    public getTwoViaDefault(two: integer = self::two) :: integer:
+        return {_two}
+
+    public getThreeViaDefault(three: integer = self::three()) :: integer:
+        return {_three}
+
+    public getThree() :: integer:
+        return self::three()
+
+    public getTwo() :: integer:
+        set {_two} to self::two
+        return {_two}
+
+test "ClassySK - Self reference and context validation for default values":
+    set {_test} to new ContextRegression
+
+    assert ContextRegression::Instance is set
+    assert {_test}::two is 2
+    assert {_test}::getTwo() is 2
+    assert {_test}::getTwoViaDefault() is 2
+    assert {_test}::getThree() is 3
+    assert {_test}::getThreeViaDefault() is 3
+	

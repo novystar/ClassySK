@@ -69,7 +69,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
     public boolean init(Expression<?>[] expressions, int pattern, Kleenean delayed, ParseResult result, @Nullable SectionNode sectionNode, @Nullable List<TriggerItem> triggerItems) {
         name = StringUtils.getLowerCase(result.regexes.getFirst());
 
-        contextClass = SkriptMethod.getContextClass(getParser());
+        contextClass = ClassContextData.get().contextClass;
         targetClass = ClassManager.getClass(name);
 
         if (targetClass == null) {
@@ -130,7 +130,7 @@ public class SecExprNewInstance extends SectionExpression<Object> implements Cla
         SecMethod methodSyntax = ParserUtils.parseNodeAsInfos(node, "Invalid entry: " + nodeKey, SecMethod.ANONYMOUS_INFO);
         if (methodSyntax == null) return false;
 
-        SkriptMethod method = new AnonymousMethod(methodSyntax.forClass(anonymousClass));
+        SkriptMethod method = new AnonymousMethod(methodSyntax.getProductForClass(anonymousClass));
         SkriptMethod target = targetClass.getExactMethod(method.identifier);
 
         if (!targetClass.canBeAnonymous()) {

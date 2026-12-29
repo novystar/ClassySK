@@ -1,24 +1,24 @@
 package com.novystxr.classysk.main.elements.fields;
 
 import ch.njol.skript.Skript;
-import ch.njol.skript.config.Node;
 import ch.njol.skript.lang.*;
 import ch.njol.skript.lang.SkriptParser.ParseResult;
-import ch.njol.skript.log.SkriptLogger;
 import ch.njol.skript.util.ClassInfoReference;
 import ch.njol.util.Kleenean;
 import com.novystxr.classysk.Classysk;
 import com.novystxr.classysk.api.Modifier;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.fields.SkriptField;
 import com.novystxr.classysk.api.util.DefaultValue;
 import com.novystxr.classysk.api.util.StringUtils;
 import com.novystxr.classysk.api.util.ExprUtils;
+import com.novystxr.classysk.main.elements.ClassSyntax;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.Nullable;
 import org.skriptlang.skript.registration.SyntaxInfo;
 import org.skriptlang.skript.registration.SyntaxRegistry;
 
-public class EffField extends Effect {
+public class EffField extends Effect implements ClassSyntax<SkriptField> {
 
     public static void register(SyntaxRegistry registry) {
         //noinspection ThrowableInstanceNeverThrown
@@ -58,16 +58,21 @@ public class EffField extends Effect {
         return true;
     }
 
-    public SkriptField withOrigin(String origin) {
-        field.origin = origin;
+    @Override
+    public SkriptField getProduct() {
         return field;
     }
 
-    public boolean parseDefault() {
-        Node node = getNode();
-        SkriptLogger.setNode(node);
+    @Override
+    public SkriptField getProductForClass(ClassIdentity clazz) {
+        field.origin = clazz.getName();
+        return field;
+    }
+
+    @Override
+    public boolean parseDefaults() {
         if (field.defaultValue != null) {
-            return field.defaultValue.parse(node);
+            return field.defaultValue.parse(getNode());
         }
         return true;
     }
