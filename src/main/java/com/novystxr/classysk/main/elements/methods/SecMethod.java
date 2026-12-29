@@ -5,7 +5,6 @@ import ch.njol.skript.config.SectionNode;
 import ch.njol.skript.doc.*;
 import ch.njol.skript.lang.*;
 import ch.njol.skript.lang.SkriptParser.ParseResult;
-import ch.njol.skript.log.SkriptLogger;
 import ch.njol.skript.util.ClassInfoReference;
 import ch.njol.util.Kleenean;
 import com.novystxr.classysk.Classysk;
@@ -130,7 +129,6 @@ public class SecMethod extends EffectSection implements ClassSyntax, ReturnHandl
 
     @Override
     public boolean parseDefaults() {
-        SkriptLogger.setNode(getNode());
         for (MethodArgument arg : result.arguments) {
             DefaultValue<?> defaultValue = arg.defaultValue();
             if (defaultValue != null && !defaultValue.parse()) {

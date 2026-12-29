@@ -157,26 +157,17 @@ public class StructClass extends Structure {
 
         // parse defaults after all classes are registered
         for (ClassSyntax syntax : syntaxes) {
+            SkriptLogger.setNode(syntax.getNode());
             data.contextSyntax = syntax;
-            if (!syntax.parseDefaults())
-                return unregister();
+            if (!syntax.parseDefaults()) return unregister();
+            if (syntax instanceof SecMethod method) method.loadTrigger();
         }
         SkriptClass target = newClass.getExtends();
         if (target != null && !validateOverrides(target)) {
             return unregister();
         }
-        // load method code
-        for (ClassSyntax syntax : syntaxes) {
-            if (syntax instanceof SecMethod method) {
-                data.contextSyntax = syntax;
-                data.contextClass = newClass;
-                method.loadTrigger();
-            }
-        }
-        data.clear();
-
         ClassManager.revalidateFields(newClass);
-        syntaxes.clear();
+        data.clear(); syntaxes.clear();
         return true;
     }
 

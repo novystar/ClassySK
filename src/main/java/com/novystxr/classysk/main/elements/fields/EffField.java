@@ -1,10 +1,8 @@
 package com.novystxr.classysk.main.elements.fields;
 
 import ch.njol.skript.Skript;
-import ch.njol.skript.config.Node;
 import ch.njol.skript.lang.*;
 import ch.njol.skript.lang.SkriptParser.ParseResult;
-import ch.njol.skript.log.SkriptLogger;
 import ch.njol.skript.util.ClassInfoReference;
 import ch.njol.util.Kleenean;
 import com.novystxr.classysk.Classysk;
@@ -62,10 +60,8 @@ public class EffField extends Effect implements ClassSyntax {
 
     @Override
     public boolean parseDefaults() {
-        Node node = getNode();
-        SkriptLogger.setNode(node);
         if (field.defaultValue != null) {
-            return field.defaultValue.parse(node);
+            return field.defaultValue.parse(getNode());
         }
         return true;
     }
