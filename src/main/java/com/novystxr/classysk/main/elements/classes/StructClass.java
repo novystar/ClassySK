@@ -195,7 +195,7 @@ public class StructClass extends Structure {
         for (ClassSyntax syntax : syntaxes) {
             SkriptLogger.setNode(syntax.getNode());
 
-            if (syntax instanceof EffField field && target.fieldExists(field.name)) {
+            if (syntax instanceof EffField field && target.getField(field.name) != null) {
                 Skript.error("Field names must be unique to any super classes.");
                 return false;
             }
