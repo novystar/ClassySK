@@ -9,3 +9,6 @@
 
 # Binary files should be left untouched
 *.jar           binary
+
+# Don't show .sk files as skip
+*.sk linguist-language=Skript
