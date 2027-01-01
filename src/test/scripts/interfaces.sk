@@ -1,0 +1,118 @@
+interface IA:
+    a() :: string
+
+    default a_() :: string:
+        return "a_"
+
+interface IB:
+    b() :: string
+
+    default b_() :: string:
+        return "b_"
+
+interface IC:
+    c() :: string
+
+    default c_() :: string:
+        return "c_"
+
+class ABCImpl implements IA, IB, IC:
+    public override a() :: string:
+        return "a"
+
+    public override b() :: string:
+        return "b"
+
+    public override c() :: string:
+        return "c"
+
+class ABImpl implements IA, IB:
+    public override a() :: string:
+        return "a"
+
+    public override b() :: string:
+        return "b"
+
+class CImplExtAB extends ABImpl implements IC:
+    public override c() :: string:
+        return "c"
+
+    public override a_() :: string:
+        return "default override a_"
+
+abstract class ABCImplAbstract implements IA, IB, IC:
+
+test "ClassySK - Interfaces":
+    set {_i} to new ABCImpl
+    assert {_i}::a() is "a"
+    assert {_i}::b() is "b"
+    assert {_i}::c() is "c"
+
+    assert {_i}::a_() is "a_"
+    assert {_i}::b_() is "b_"
+    assert {_i}::c_() is "c_"
+
+    assert IA({_i}) is {_i}
+    assert IB({_i}) is {_i}
+    assert IC({_i}) is {_i}
+
+    set {_i} to new IA:
+        a() :: string:
+            return "anonymous"
+
+    assert {_i}::a() is "anonymous"
+    assert IA({_i}) is {_i}
+    assert IB({_i}) is not set
+    assert IC({_i}) is not set
+
+    set {_i} to new CImplExtAB
+
+    assert {_i}::a() is "a"
+    assert {_i}::b() is "b"
+    assert {_i}::c() is "c"
+
+    assert {_i}::a_() is "default override a_"
+    assert {_i}::b_() is "b_"
+    assert {_i}::c_() is "c_"
+
+    assert IA({_i}) is {_i}
+    assert IB({_i}) is {_i}
+    assert IC({_i}) is {_i}
+
+    parse:
+        set {_i} to new ABCImplAbstract
+    assert first element of last parse logs is "The following abstract methods were not implemented: a() on Ia, b() on Ib, c() on Ic"
+
+    set {_i} to new ABCImplAbstract:
+        a() :: string:
+            return "abstract a"
+
+        b() :: string:
+            return "abstract b"
+
+        c() :: string:
+            return "abstract c"
+
+        a_() :: string:
+            return "abstract a_"
+
+    assert {_i}::a() is "abstract a"
+    assert {_i}::b() is "abstract b"
+    assert {_i}::c() is "abstract c"
+
+    assert {_i}::a_() is "abstract a_"
+
+    assert {_i}::b_() is "b_"
+    assert {_i}::c_() is "c_"
+
+
+
+
+local function IA(i: IA instance) :: IA instance:
+    return {_i}
+
+local function IB(i: IB instance) :: IB instance:
+    return {_i}
+
+local function IC(i: IC instance) :: IC instance:
+    return {_i}
