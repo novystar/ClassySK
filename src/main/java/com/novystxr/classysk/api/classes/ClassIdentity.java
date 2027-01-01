@@ -53,8 +53,15 @@ public abstract class ClassIdentity implements MethodHolder, FieldHolder, Modifi
             Collections.newSetFromMap(new WeakHashMap<>()));
     }
 
-    public Stream<? extends ClassIdentity> inheritanceStream() {
-        return Stream.concat(extendsStream(), implementsStream());
+    public Stream<ClassIdentity> inheritanceStream() {
+        return extendsStream().mapMulti((c, cs) -> {
+            cs.accept(c);
+            c.implementsStream().forEach(cs);
+        });
+    }
+
+    public Iterable<ClassIdentity> inheritanceIT() {
+        return () -> inheritanceStream().iterator();
     }
 
     public Stream<? extends ClassIdentity> extendsStream() {
