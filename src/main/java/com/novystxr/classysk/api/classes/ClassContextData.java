@@ -27,6 +27,6 @@ public class ClassContextData extends ParserInstance.Data {
         this.contextSyntax = null;
     }
 
-    public @Nullable SkriptClass contextClass;
-    public @Nullable ClassSyntax contextSyntax;
+    public @Nullable ClassIdentity contextClass;
+    public @Nullable ClassSyntax<?> contextSyntax;
 }

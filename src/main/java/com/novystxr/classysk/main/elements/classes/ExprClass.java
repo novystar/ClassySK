@@ -8,7 +8,7 @@ import ch.njol.skript.lang.util.SimpleExpression;
 import ch.njol.util.Kleenean;
 import com.novystxr.classysk.Classysk;
 import com.novystxr.classysk.api.classes.ClassManager;
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.classes.ClassReference;
 import com.novystxr.classysk.api.util.StringUtils;
 import org.bukkit.event.Event;
@@ -34,15 +34,15 @@ public class ExprClass extends SimpleExpression<ClassReference> {
         );
     }
 
-    private SkriptClass skriptClass;
+    private ClassIdentity targetClass;
     private String className;
 
     @Override
     public boolean init(Expression<?>[] exprs, int pattern, Kleenean isDelayed, ParseResult result) {
         className = StringUtils.getLowerCase(result.regexes.getFirst());
-        skriptClass = ClassManager.getClass(className);
+        targetClass = ClassManager.getClass(className);
 
-        if (skriptClass == null) {
+        if (targetClass == null) {
             Skript.error("Class named '%s' does not exist", StringUtils.titleCase(className));
             return false;
         }
@@ -52,7 +52,7 @@ public class ExprClass extends SimpleExpression<ClassReference> {
 
     @Override
     protected ClassReference @Nullable [] get(Event event) {
-        return new ClassReference[]{ClassReference.of(skriptClass)};
+        return new ClassReference[]{ClassReference.of(targetClass)};
     }
 
     @Override

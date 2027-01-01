@@ -10,11 +10,11 @@ public record ClassReference(String name) {
         return ClassManager.classExists(name);
     }
 
-    public SkriptClass referent() {
+    public ClassIdentity referent() {
         return ClassManager.getClass(name);
     }
 
-    public static ClassReference of(@Nullable SkriptClass skriptClass) {
+    public static ClassReference of(@Nullable ClassIdentity skriptClass) {
         if (skriptClass == null) return null;
         return new ClassReference(skriptClass.name);
     }

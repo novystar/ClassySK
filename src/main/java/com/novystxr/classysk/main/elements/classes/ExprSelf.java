@@ -9,6 +9,9 @@ import ch.njol.util.Kleenean;
 import ch.njol.util.coll.CollectionUtils;
 import com.novystxr.classysk.api.classes.*;
 import com.novystxr.classysk.main.elements.ClassSyntax;
+import com.novystxr.classysk.api.classes.ClassContextHolder;
+import com.novystxr.classysk.api.classes.ClassInstance;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.Nullable;
 import org.skriptlang.skript.registration.DefaultSyntaxInfos;
@@ -39,16 +42,16 @@ public class ExprSelf extends SimpleExpression<Object> implements ClassContextHo
         );
     }
 
-    private SkriptClass contextClass;
+    protected ClassIdentity clazz;
 
     @Override
     public boolean init(Expression<?>[] expressions, int matchedPattern, Kleenean isDelayed, SkriptParser.ParseResult parseResult) {
         ClassContextData data = ClassContextData.get();
 
-        contextClass = data.contextClass;
-        ClassSyntax method = data.contextSyntax;
+        clazz = data.contextClass;
+        ClassSyntax<?> method = data.contextSyntax;
 
-        if (contextClass == null) {
+        if (clazz == null) {
             Skript.error("'%s' can only be used inside a class", toString(null, false));
             return false;
         }
@@ -71,8 +74,8 @@ public class ExprSelf extends SimpleExpression<Object> implements ClassContextHo
     }
 
     @Override
-    public SkriptClass getContextClass() {
-        return contextClass;
+    public ClassIdentity getContextClass() {
+        return clazz;
     }
 
     @Override
@@ -82,7 +85,7 @@ public class ExprSelf extends SimpleExpression<Object> implements ClassContextHo
 
     @Override
     public Class<? extends ClassInstance> getReturnType() {
-        return contextClass.getSubclass();
+        return clazz.getSubclass();
     }
 
     @Override

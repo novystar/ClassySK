@@ -25,7 +25,7 @@ public class ExprSuper extends ExprSelf {
         if (!super.init(exprs, pattern, isDelayed, result))
             return false;
 
-        if (getContextClass().getExtends() == null) {
+        if (clazz.getExtends() == null && clazz.getImplements().length == 0) {
             Skript.error("'super' can't be used here because the relevant class does not extend any other.");
             return false;
         }

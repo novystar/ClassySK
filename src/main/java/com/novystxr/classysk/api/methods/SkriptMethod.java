@@ -5,18 +5,18 @@ import ch.njol.skript.lang.*;
 import ch.njol.skript.variables.Variables;
 import com.novystxr.classysk.api.AccessModifiable;
 import com.novystxr.classysk.api.Modifier;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.classes.ClassManager;
-import com.novystxr.classysk.api.classes.SkriptClass;
 import com.novystxr.classysk.api.methods.MethodRegistry.MethodIdentifier;
 import com.novystxr.classysk.api.util.DefaultValue;
+import com.novystxr.classysk.api.util.StringUtils;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.Arrays;
 
 public class SkriptMethod implements AccessModifiable {
-
     public record MethodArgument(
         String name,
         Class<?> type,
@@ -87,7 +87,7 @@ public class SkriptMethod implements AccessModifiable {
         trigger.execute(methodEvent);
     }
 
-    public SkriptClass getOrigin() {
+    public ClassIdentity getOrigin() {
         return ClassManager.getClass(origin);
     }
 
@@ -127,6 +127,11 @@ public class SkriptMethod implements AccessModifiable {
     @Override
     public Class<?> type() { return type; }
 
+    @Override
+    public String toString() {
+        return identifier + " on " + StringUtils.titleCase(origin);
+    }
+
     public record MethodReference(SkriptMethod method, Expression<?>[] args) implements AccessModifiable {
         @Override
         public boolean isPlural() {
@@ -137,7 +142,7 @@ public class SkriptMethod implements AccessModifiable {
             return method.type;
         }
         @Override
-        public SkriptClass getOrigin() {
+        public ClassIdentity getOrigin() {
             return method.getOrigin();
         }
         @Override

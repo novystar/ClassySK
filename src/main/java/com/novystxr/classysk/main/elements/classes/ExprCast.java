@@ -12,7 +12,7 @@ import com.novystxr.classysk.api.assignability.AssignabilityBridge;
 import com.novystxr.classysk.api.classes.ClassContextHolder;
 import com.novystxr.classysk.api.classes.ClassInstance;
 import com.novystxr.classysk.api.classes.ClassManager;
-import com.novystxr.classysk.api.classes.SkriptClass;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.util.StringUtils;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.Nullable;
@@ -63,7 +63,7 @@ public class ExprCast extends SimpleExpression<Object> implements ClassContextHo
     }
 
     private String name;
-    private SkriptClass skriptClass;
+    private ClassIdentity skriptClass;
 
     private Class<? extends AssignabilityBridge> type;
     private Expression<? extends ClassInstance> instanceExpr;
@@ -107,7 +107,7 @@ public class ExprCast extends SimpleExpression<Object> implements ClassContextHo
     }
 
     @Override
-    public SkriptClass getContextClass() {
+    public ClassIdentity getContextClass() {
         return skriptClass;
     }
 }

@@ -1,11 +1,12 @@
 package com.novystxr.classysk.api.methods;
 
+import ch.njol.skript.registrations.Classes;
 import com.novystxr.classysk.api.Modifier;
 import com.novystxr.classysk.api.methods.MethodParser.ParsedMethodReference;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 import java.util.*;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class MethodRegistry {
@@ -25,6 +26,19 @@ public class MethodRegistry {
         public int hashCode() {
             return Objects.hash(name, isStatic, Arrays.hashCode(argTypes));
         }
+
+        @Override
+        public @NonNull String toString() {
+            StringBuilder builder = new StringBuilder();
+            if (isStatic) builder.append("static ");
+
+            builder.append(name).append("(");
+            for (int i = 0; i < argTypes.length; i++) {
+                builder.append(Classes.getSuperClassInfo(argTypes[i]));
+                if (i != argTypes.length-1) builder.append(", ");
+            }
+            return builder.append(")").toString();
+        }
     }
 
     private final Map<String, Map<MethodIdentifier, SkriptMethod>> registry = new HashMap<>();
@@ -37,6 +51,10 @@ public class MethodRegistry {
     public Stream<SkriptMethod> methodStream() {
         return registry.values().stream()
             .mapMulti((a, b) -> a.values().forEach(b));
+    }
+
+    public Iterable<SkriptMethod> methodIT() {
+        return () -> methodStream().iterator();
     }
 
     public List<SkriptMethod> getOverloadCandidates(ParsedMethodReference reference) {
@@ -54,10 +72,10 @@ public class MethodRegistry {
         return candidates;
     }
 
-    public List<SkriptMethod> getAbstract() {
+    public Collection<SkriptMethod> getAbstract() {
         return methodStream()
             .filter(method -> method.hasModifier(Modifier.ABSTRACT))
-            .collect(Collectors.toList());
+            .toList();
     }
 
     public boolean registerMethod(SkriptMethod method) {

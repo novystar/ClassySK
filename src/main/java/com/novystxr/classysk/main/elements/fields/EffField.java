@@ -6,8 +6,8 @@ import ch.njol.skript.lang.SkriptParser.ParseResult;
 import ch.njol.skript.util.ClassInfoReference;
 import ch.njol.util.Kleenean;
 import com.novystxr.classysk.Classysk;
-import com.novystxr.classysk.api.AccessModifiable;
 import com.novystxr.classysk.api.Modifier;
+import com.novystxr.classysk.api.classes.ClassIdentity;
 import com.novystxr.classysk.api.fields.SkriptField;
 import com.novystxr.classysk.api.util.DefaultValue;
 import com.novystxr.classysk.api.util.StringUtils;
@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import org.skriptlang.skript.registration.SyntaxInfo;
 import org.skriptlang.skript.registration.SyntaxRegistry;
 
-public class EffField extends Effect implements ClassSyntax {
+public class EffField extends Effect implements ClassSyntax<SkriptField> {
 
     public static void register(SyntaxRegistry registry) {
         //noinspection ThrowableInstanceNeverThrown
@@ -26,6 +26,11 @@ public class EffField extends Effect implements ClassSyntax {
 
         registry.register(SyntaxRegistry.EFFECT, INFO);
     }
+
+    public static SyntaxInfo<EffField> INTERFACE_INFO = SyntaxInfo.builder(EffField.class)
+        .addPattern("[public] [static] [:const] <"+ Classysk.NAME_PATTERN +">\\: %*classinfo% [= <.+>]")
+        .supplier(EffField::new)
+        .build();
 
     public static SyntaxInfo<EffField> INFO = SyntaxInfo.builder(EffField.class)
         .addPattern("(:public|:protected|:private) [:static] [:const] <"+ Classysk.NAME_PATTERN +">\\: %*classinfo% [= <.+>]")
@@ -53,8 +58,14 @@ public class EffField extends Effect implements ClassSyntax {
         return true;
     }
 
-    public SkriptField withOrigin(String origin) {
-        field.origin = origin;
+    @Override
+    public SkriptField getProduct() {
+        return field;
+    }
+
+    @Override
+    public SkriptField getProductForClass(ClassIdentity clazz) {
+        field.origin = clazz.getName();
         return field;
     }
 
@@ -64,11 +75,6 @@ public class EffField extends Effect implements ClassSyntax {
             return field.defaultValue.parse(getNode());
         }
         return true;
-    }
-
-    @Override
-    public AccessModifiable getProduct() {
-        return field;
     }
 
     @Override
