@@ -136,7 +136,7 @@ public abstract class ClassIdentity implements MethodHolder, FieldHolder, Modifi
     public Collection<SkriptMethod> getMethodsToImplement(int skip) {
         List<SkriptMethod> result = new ArrayList<>(); Set<MethodIdentifier> seen = new HashSet<>();
         inheritanceStream().skip(skip).forEach(target -> {
-            for (SkriptMethod method : target.methodRegistry.getMethods())
+            for (SkriptMethod method : target.methodRegistry.methodIT())
                 if (seen.add(method.identifier) && method.hasModifier(Modifier.ABSTRACT)) result.add(method);
         });
         return result;

@@ -53,8 +53,8 @@ public class MethodRegistry {
             .mapMulti((a, b) -> a.values().forEach(b));
     }
 
-    public Collection<SkriptMethod> getMethods() {
-        return methodStream().toList();
+    public Iterable<SkriptMethod> methodIT() {
+        return () -> methodStream().iterator();
     }
 
     public List<SkriptMethod> getOverloadCandidates(ParsedMethodReference reference) {

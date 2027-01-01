@@ -173,7 +173,7 @@ public class StructClass extends StructClassIdentity<SkriptClass> {
 
         // check for interface method conflicts
         for (SkriptInterface target : product.getImplements()) {
-            for (SkriptMethod method : target.methodRegistry().getMethods()) {
+            for (SkriptMethod method : target.methodRegistry().methodIT()) {
                 SkriptMethod duplicate = product.getExactMethod(method.identifier, 1);
                 if (duplicate != null && duplicate != method) {
                     Skript.error("Method '%s' conflicted with '%s'", method, titleCase(duplicate.origin));
