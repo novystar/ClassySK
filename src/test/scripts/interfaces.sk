@@ -13,7 +13,7 @@ interface IB:
 interface IC:
     c() :: string
 
-    default c_() :: string:
+    default final c_() :: string:
         return "c_"
 
 class ABCImpl implements IA, IB, IC:
@@ -104,6 +104,12 @@ test "ClassySK - Interfaces":
 
     assert {_i}::b_() is "b_"
     assert {_i}::c_() is "c_"
+
+    parse:
+        set {_i} to new IC:
+            c_() :: string:
+                return "should error"
+    assert first element of last parse logs is "This method cannot be overridden"
 
 
 
