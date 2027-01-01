@@ -42,7 +42,7 @@ public class ExprSelf extends SimpleExpression<Object> implements ClassContextHo
         );
     }
 
-    private ClassIdentity clazz;
+    protected ClassIdentity clazz;
 
     @Override
     public boolean init(Expression<?>[] expressions, int matchedPattern, Kleenean isDelayed, SkriptParser.ParseResult parseResult) {

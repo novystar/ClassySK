@@ -183,7 +183,7 @@ public class StructClass extends StructClassIdentity<SkriptClass> {
         }
         // collect methods to implement, on abstract class none are required
         Collection<SkriptMethod> toImplement =
-            product.hasModifier(Modifier.ABSTRACT) ? List.of() : product.getMethodsToImplement(1);
+            product.hasModifier(Modifier.ABSTRACT) ? new ArrayList<>() : product.getMethodsToImplement(1);
 
         SkriptClass extend = product.getExtends();
         for (ClassSyntax<?> syntax : syntaxes) {
