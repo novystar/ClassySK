@@ -116,7 +116,7 @@ public class SecMethod extends EffectSection implements ClassSyntax<SkriptMethod
 
     public boolean validateModifiers() {
         Modifier[] modifiers = method.modifiers;
-        if (modifiers[2] == Modifier.FINAL && modifiers[1] != null && modifiers[1] != Modifier.OVERRIDE) {
+        if (modifiers[2] == Modifier.FINAL && method.modifierIs(1, Modifier.STATIC, Modifier.ABSTRACT)) {
             Skript.error("Modifier 'final' cannot be combined with '%s'.", modifiers[1].name().toLowerCase(Locale.ENGLISH));
             return false;
         }

@@ -1,5 +1,7 @@
 package com.novystxr.classysk.api;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Arrays;
 
 public interface ModifierHolder {
@@ -12,6 +14,10 @@ public interface ModifierHolder {
     default boolean hasModifiers(Modifier... modifiers) {
         return Arrays.stream(modifiers)
             .allMatch(this::hasModifier);
+    }
+
+    default boolean modifierIs(int pos, @Nullable Modifier... check) {
+        return Arrays.stream(check).anyMatch(m -> modifiers()[pos] == m);
     }
 
     default boolean hasAnyModifier(Modifier... modifiers) {
