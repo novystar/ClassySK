@@ -11,10 +11,7 @@ import ch.njol.skript.lang.SkriptParser.ParseResult;
 import ch.njol.skript.lang.SyntaxElement;
 import ch.njol.skript.log.SkriptLogger;
 import com.novystxr.classysk.api.Modifier;
-import com.novystxr.classysk.api.classes.ClassContextData;
-import com.novystxr.classysk.api.classes.ClassManager;
-import com.novystxr.classysk.api.classes.SkriptClass;
-import com.novystxr.classysk.api.classes.SkriptInterface;
+import com.novystxr.classysk.api.classes.*;
 import com.novystxr.classysk.api.fields.SkriptField;
 import com.novystxr.classysk.api.methods.SkriptMethod;
 import com.novystxr.classysk.api.util.ParserUtils;
@@ -30,10 +27,7 @@ import org.skriptlang.skript.registration.DefaultSyntaxInfos.Structure.NodeType;
 import org.skriptlang.skript.registration.SyntaxInfo;
 import org.skriptlang.skript.registration.SyntaxRegistry;
 
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 import static com.novystxr.classysk.Classysk.CLASSNAME_LIST_PATTERN;
 import static com.novystxr.classysk.Classysk.CLASSNAME_PATTERN;
@@ -100,9 +94,12 @@ public class StructClass extends StructClassIdentity<SkriptClass> {
     @Override
     public boolean preLoad() {
         // prevent the server from exploding
-        if (product.inheritanceStream().skip(1).anyMatch(product::equals)) {
-            Skript.error("Cyclic inheritance is not allowed. (feeding back into itself)");
-            return unregister();
+        HashSet<ClassIdentity> seen = new HashSet<>();
+        for (ClassIdentity c : product.inheritanceIT()) {
+            if (!seen.add(c)) {
+                Skript.error("'%s' appeared twice in the inheritance chain for '%s'.", c.getEffectiveName(), product.getEffectiveName());
+                return unregister();
+            }
         }
         for (Node node : node) { // field and method parsing / registration
             SyntaxElement element = ParserUtils.parseNodeAsInfos(node, "Could not recognize entry: "+node.getKey(), EffField.INFO, SecMethod.INFO);
